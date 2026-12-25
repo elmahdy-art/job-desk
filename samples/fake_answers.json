@@ -1,0 +1,178 @@
+{
+ "_note": "What the fake model says about each posting: the answer, then the words it quotes. A question that is not listed gets 'not stated'.",
+ "harbor-5112": {
+  "work": ["yes", "lays out those reports in InDesign"],
+  "place": ["hybrid", "You will work in our Washington DC office two days a week"],
+  "kind": ["full time", "Full time, with benefits"],
+  "pay": ["yes", "Salary range: $82,000 to $96,000 a year"],
+  "travel": ["no", "one or two trips a year to partner offices"],
+  "shifts": ["yes", "The week a big report comes out can mean a Saturday"]
+ },
+ "ledgerline-9f2c": {
+  "work": ["yes", "own the brand guidelines and the presentation template system"],
+  "place": ["remote", "This role is fully remote within the United States"],
+  "kind": ["full time", "Full time, with benefits"],
+  "pay": ["yes", "$140,000 to $160,000 a year"],
+  "travel": ["no", "The whole team meets in person once a year"]
+ },
+ "northgate-c7": {
+  "work": ["yes", "turn one approved layout into a full set of print pages"],
+  "place": ["remote", "Remote, United States"],
+  "kind": ["contract", "The contract runs for six months at 40 hours a week"],
+  "pay": ["yes", "The rate is $45 an hour"]
+ },
+ "thistlegate-7": {
+  "work": ["yes", "set the pages, place the drawings and send clean files to the printer"],
+  "place": ["hybrid", "Three days a week in our Washington DC office"],
+  "kind": ["full time", "Full time"],
+  "pay": ["yes", "We pay $58,000 to $66,000 a year"],
+  "shifts": ["no", "Monday to Friday"]
+ },
+ "copperfern-204": {
+  "work": ["yes", "design the guides, the panels and the brand system each show uses"],
+  "place": ["on site", "The job is based at our Washington DC workshop"],
+  "kind": ["full time", "Full time"],
+  "pay": ["yes", "$88,000 to $104,000 a year"],
+  "travel": ["yes", "on the road with the show two weeks of every month"]
+ },
+ "stonewick-88": {
+  "work": ["yes", "design manuals, training handbooks and slide templates"],
+  "place": ["on site", "On site, Monday to Friday"],
+  "kind": ["full time", "Full time"],
+  "pay": ["yes", "$91,500 to $106,000 a year"],
+  "shifts": ["no", "Monday to Friday"],
+  "clearance": ["yes", "Everyone on the team has to pass a security clearance"]
+ },
+ "saltbox-19": {
+  "work": ["no", "Most of the week is product photography in our own studio"],
+  "place": ["on site", "On site, Monday to Friday"],
+  "kind": ["full time", "Full time"],
+  "pay": ["yes", "$81,000 to $90,000 a year"],
+  "shifts": ["no", "Monday to Friday"]
+ },
+ "lanternlake-12": {
+  "work": ["yes", "look after the museum's brand system"],
+  "place": ["on site", "The job is on site at the museum in Chicago"],
+  "kind": ["full time", "Full time"],
+  "pay": ["yes", "$83,500 to $91,000 a year"],
+  "shifts": ["no", "one late opening a week"]
+ },
+ "quillwave-31": {
+  "work": ["no", "design sign up screens and app menus"],
+  "place": ["remote", "Fully remote within the United States"],
+  "kind": ["full time", "Full time"],
+  "pay": ["yes", "$120,000 to $135,000 a year"]
+ },
+ "ashdown-301": {
+  "work": ["yes", "look after adults on a 28 bed medical ward"],
+  "kind": ["full time", "Full time, 37.5 hours a week"],
+  "pay": ["yes", "£35,900 to £41,200 a year"],
+  "shifts": ["yes", "a rota with one week of nights in four"],
+  "degree": ["no", "a nursing degree or a diploma"],
+  "licence": ["yes", "You need to be a registered nurse"],
+  "permit": ["yes", "Sponsorship is available for this post"]
+ },
+ "larkfield-77": {
+  "work": ["yes", "run clinics for vaccines, wound care and long term conditions"],
+  "kind": ["part time", "We want someone for 30 hours a week"],
+  "pay": ["yes", "The pay is £36,000 a year for full hours"],
+  "shifts": ["no", "open Monday to Friday, 8 am to 6 pm"]
+ },
+ "brackenwater-5": {
+  "work": ["yes", "on our two adult wards"],
+  "kind": ["temporary", "This is temporary work with no fixed hours"],
+  "pay": ["yes", "£21 an hour"],
+  "shifts": ["yes", "days or nights"]
+ },
+ "tibbfield-16": {
+  "work": ["yes", "see patients in clinic"],
+  "kind": ["full time", "Full time"],
+  "pay": ["yes", "£29,500 to £31,000 a year"],
+  "shifts": ["yes", "opens on Saturday mornings and everyone takes a turn"]
+ },
+ "fellgate-42": {
+  "work": ["yes", "run our day clinic in the morning"],
+  "kind": ["full time", "Full time, days only"],
+  "pay": ["yes", "£37,000 to £40,000 a year"],
+  "shifts": ["no", "days only"],
+  "drive": ["yes", "You drive between visits every day, so you need your own car"]
+ },
+ "irkdale-9": {
+  "work": ["yes", "lead a small team on an adult surgery ward"],
+  "kind": ["full time", "Full time"],
+  "shifts": ["yes", "There are some nights, shared out fairly"]
+ },
+ "wharfemoor-55": {
+  "work": ["yes", "care for adults on a heart ward"],
+  "kind": ["full time", "Full time"],
+  "pay": ["yes", "£36,000 to £42,000 a year"],
+  "shifts": ["yes", "Days and nights in turn"]
+ },
+ "moorline-19": {
+  "work": ["no", "answer calls from patients"],
+  "place": ["remote", "You work from home with the phone and screen we send you"],
+  "kind": ["full time", "Full time"],
+  "pay": ["yes", "£35,500 a year"]
+ },
+ "hollinbrook-2": {
+  "work": ["no", "find nurses for hospitals across the city"],
+  "kind": ["full time", "Full time"],
+  "pay": ["yes", "£38,000 a year"]
+ },
+ "nilebridge-14": {
+  "work": ["yes", "close the books every month"],
+  "place": ["on site", "Sunday to Thursday in our Nasr City office"],
+  "kind": ["full time", "Full time"],
+  "pay": ["yes", "EGP 38,000 to 45,000 a month"]
+ },
+ "gulfline-260": {
+  "work": ["yes", "run month end closing for three warehouses"],
+  "place": ["on site", "Full time, on site in Dubai"],
+  "kind": ["full time", "Full time, on site in Dubai"],
+  "pay": ["yes", "AED 9,500 to 11,000 a month"],
+  "travel": ["no", "once every three months, two nights each time"],
+  "permit": ["yes", "We sponsor the work permit"]
+ },
+ "deltareed-8": {
+  "work": ["yes", "prepare the monthly report"],
+  "place": ["hybrid", "Three days a week in Giza and two from home"],
+  "kind": ["full time", "Full time"]
+ },
+ "papyrus-61": {
+  "work": ["yes", "needs its books closed at the end of each month"],
+  "place": ["remote", "Freelance work from home"],
+  "kind": ["freelance", "Freelance work from home, about six days a month"],
+  "pay": ["yes", "EGP 2,100 a day"]
+ },
+ "lotusgate-33": {
+  "work": ["yes", "match them with the bank and close the month"],
+  "place": ["on site", "in our Cairo office"],
+  "kind": ["full time", "Full time"],
+  "pay": ["yes", "EGP 18,000 to 22,000 a month"]
+ },
+ "sandgrouse-4": {
+  "work": ["yes", "prepare reports for clients"],
+  "place": ["on site", "in our Cairo office"],
+  "kind": ["full time", "Full time"],
+  "pay": ["yes", "EGP 60,000 a month"],
+  "commission": ["yes", "Most of what you earn is commission on the clients you bring"]
+ },
+ "felucca-3": {
+  "work": ["yes", "close each month with the owner"],
+  "place": ["on site", "four mornings a week in our Cairo office"],
+  "kind": ["part time", "Part time, four mornings a week"],
+  "pay": ["yes", "EGP 36,000 a month"]
+ },
+ "corniche-27": {
+  "work": ["yes", "lead month end closing for the mill and the shop"],
+  "place": ["on site", "On site in Alexandria"],
+  "kind": ["full time", "Full time"],
+  "pay": ["yes", "EGP 40,000 a month"]
+ },
+ "sunbark-70": {
+  "work": ["no", "call people who asked for a price, explain the plans and close the sale"],
+  "place": ["on site", "in our Cairo office"],
+  "kind": ["full time", "Full time"],
+  "pay": ["yes", "EGP 45,000 a month"]
+ }
+}

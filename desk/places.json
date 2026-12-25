@@ -1,0 +1,30 @@
+{
+ "_note": "How countries and states are written in a listing. The towns are in towns.txt.",
+ "countries": {
+  "United States": ["USA", "U.S.A.", "U.S.", "US"],
+  "United Kingdom": ["UK", "U.K.", "England", "Scotland", "Wales", "Northern Ireland"],
+  "Egypt": [],
+  "United Arab Emirates": ["UAE", "U.A.E."],
+  "Saudi Arabia": ["KSA"],
+  "Canada": [],
+  "Australia": [],
+  "Germany": [],
+  "France": [],
+  "India": [],
+  "Nigeria": [],
+  "Kenya": [],
+  "Brazil": [],
+  "Philippines": []
+ },
+ "_states": "The letters after a town, as in Chicago, IL, and what they stand for. Some mean two places: WA is Washington and Western Australia.",
+ "states": {
+  "United States": "AL Alabama, AK Alaska, AZ Arizona, AR Arkansas, CA California, CO Colorado, CT Connecticut, DE Delaware, DC District of Columbia, FL Florida, GA Georgia, HI Hawaii, ID Idaho, IL Illinois, IN Indiana, IA Iowa, KS Kansas, KY Kentucky, LA Louisiana, ME Maine, MD Maryland, MA Massachusetts, MI Michigan, MN Minnesota, MS Mississippi, MO Missouri, MT Montana, NE Nebraska, NV Nevada, NH New Hampshire, NJ New Jersey, NM New Mexico, NY New York, NC North Carolina, ND North Dakota, OH Ohio, OK Oklahoma, OR Oregon, PA Pennsylvania, RI Rhode Island, SC South Carolina, SD South Dakota, TN Tennessee, TX Texas, UT Utah, VT Vermont, VA Virginia, WA Washington, WV West Virginia, WI Wisconsin, WY Wyoming, PR Puerto Rico, GU Guam, AS American Samoa",
+  "Canada": "AB Alberta, BC British Columbia, MB Manitoba, NB New Brunswick, NL Newfoundland, NS Nova Scotia, NT Northwest Territories, NU Nunavut, ON Ontario, PE Prince Edward Island, QC Quebec, SK Saskatchewan, YT Yukon",
+  "Australia": "ACT Australian Capital Territory, NSW New South Wales, NT Northern Territory, QLD Queensland, SA South Australia, TAS Tasmania, VIC Victoria, WA Western Australia",
+  "United Kingdom": "ENG England, NIR Northern Ireland, SCT Scotland, WLS Wales"
+ },
+ "_two": "Letters of a state that are as often written for a country. The other ones mean the state, unless the town is in the country.",
+ "two": "CA DE IN NL PE SK",
+ "_words": "Names of towns that mostly mean something else in a listing, so they never tell a country alone.",
+ "words": "Apac, Central, Hub, International, Man, Metro, Mobile, Surprise, University"
+}

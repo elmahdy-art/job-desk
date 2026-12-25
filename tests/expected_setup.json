@@ -1,0 +1,1101 @@
+{
+ "_note": "What the page shows and saves for these answers, under panel and profile. Under samples is what today.py says about the same answers, because a model can read its invented postings and nobody reads the real ones yet.",
+ "people": {
+  "sam": {
+   "panel": {
+    "It looks for": "Publication Designer, Brand Designer and Senior Graphic Designer",
+    "It skips by title, before any AI": "UX Designer and Motion Designer",
+    "Whose jobs it reads": "Nobody's yet. Add an employer, or Today stays empty.",
+    "Where": "Hybrid or on site in Washington DC or up to 15 miles away; remote in the United States; jobs in Canada",
+    "How far": "It knows 3,445 towns in the United States and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
+    "Your main list": "Full time, from $80,000 a year. Pay in another currency is shown and not compared.",
+    "Your For now list": "Part time, contract and freelance, and anything that pays less",
+    "What you check yourself": [
+     "Is this what fills most of the day: Long reports, templates and brand systems? If no, skip it.",
+     "Does it need regular nights away from home? If yes, skip it.",
+     "Are there night shifts or weekends?",
+     "Does it need a security clearance or a long background check? If yes, skip it.",
+     "Is most of the pay commission? If yes, skip it."
+    ],
+    "Leaves your computer": "Nothing.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "You do, for now. Claude with an API key can't read real jobs for you yet, so nothing is spent. The desk filters by title, place, kind of job and pay.",
+    "Each morning you see": "Up to 3 jobs, with or without posted pay."
+   },
+   "samples": {
+    "It looks for": "Publication Designer, Brand Designer and Senior Graphic Designer",
+    "It skips by title, before any AI": "UX Designer and Motion Designer",
+    "Where": "Hybrid or on site in Washington DC or up to 15 miles away; remote in the United States; jobs in Canada",
+    "How far": "It knows 3,445 towns in the United States and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
+    "Your main list": "Full time, from $80,000 a year. Pay in another currency is shown and not compared.",
+    "Your For now list": "Part time, contract and freelance, and anything that pays less",
+    "What it asks about every job": [
+     "Is this what fills most of the day: Long reports, templates and brand systems? If no, it is ruled out.",
+     "Does it need regular nights away from home? If yes, it is ruled out.",
+     "Are there night shifts or weekends? It tells you.",
+     "Does it need a security clearance or a long background check? If yes, it is ruled out.",
+     "Is most of the pay commission? If yes, it is ruled out."
+    ],
+    "Leaves your computer": "Each posting it reads, a few questions about it and your own words for the work.",
+    "Never leaves your computer": "Your lowest pay.",
+    "Who reads the postings": "Claude, up to $1 a day. It has to quote the posting for every answer.",
+    "Each morning you see": "Up to 3 jobs, with or without posted pay."
+   },
+   "profile": {
+    "name": "Sam",
+    "work": {
+     "industry": "Design and creative",
+     "titles": [
+      "Publication Designer",
+      "Brand Designer",
+      "Senior Graphic Designer"
+     ],
+     "most_of_the_day": "Long reports, templates and brand systems",
+     "skip_titles": [
+      "UX Designer",
+      "Motion Designer"
+     ]
+    },
+    "place": {
+     "country": "United States",
+     "city": "Washington DC",
+     "ways": [
+      "remote",
+      "hybrid",
+      "on site"
+     ],
+     "distance": "15 miles",
+     "also": [
+      "Canada"
+     ]
+    },
+    "pay": {
+     "lowest": 80000,
+     "currency": "USD",
+     "per": "year",
+     "show_unposted": true
+    },
+    "kinds": {
+     "goal": [
+      "full time"
+     ],
+     "for_now": [
+      "part time",
+      "contract",
+      "freelance"
+     ]
+    },
+    "deal_breakers": {
+     "travel": "rule out",
+     "shifts": "tell me",
+     "clearance": "rule out",
+     "commission": "rule out"
+    },
+    "employers": [],
+    "reader": {
+     "model": "claude",
+     "most_per_day": 1,
+     "without_asking": 0,
+     "jobs_per_day": 3
+    }
+   }
+  },
+  "grace": {
+   "panel": {
+    "It looks for": "Staff Nurse, Senior Staff Nurse and Practice Nurse",
+    "It skips by title, before any AI": "Nurse Recruiter and Care Home Manager",
+    "Whose jobs it reads": "Nobody's yet. Add an employer, or Today stays empty.",
+    "Where": "On site in Manchester or up to 10 miles away",
+    "How far": "It knows 869 towns in the United Kingdom and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
+    "Your main list": "Full time or part time, from £34,000 a year",
+    "Your For now list": "Temporary, and anything that pays less",
+    "What you check yourself": [
+     "Is this what fills most of the day: Adult ward or clinic work with patients? If no, skip it.",
+     "Does it need regular nights away from home? If yes, skip it.",
+     "Are there night shifts or weekends?",
+     "Does it say whether they sponsor work permits?",
+     "Is driving part of the job? If yes, skip it."
+    ],
+    "Leaves your computer": "Nothing.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "You do, for now. A model on your own computer can't read real jobs for you yet. The desk filters by title, place, kind of job and pay.",
+    "Each morning you see": "Up to 5 jobs, and only ones that post their pay."
+   },
+   "samples": {
+    "It looks for": "Staff Nurse, Senior Staff Nurse and Practice Nurse",
+    "It skips by title, before any AI": "Nurse Recruiter and Care Home Manager",
+    "Where": "On site in Manchester or up to 10 miles away",
+    "How far": "It knows 869 towns in the United Kingdom and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
+    "Your main list": "Full time or part time, from £34,000 a year",
+    "Your For now list": "Temporary, and anything that pays less",
+    "What it asks about every job": [
+     "Is this what fills most of the day: Adult ward or clinic work with patients? If no, it is ruled out.",
+     "Does it need regular nights away from home? If yes, it is ruled out.",
+     "Are there night shifts or weekends? It tells you.",
+     "Does it say whether they sponsor work permits? It tells you.",
+     "Is driving part of the job? If yes, it is ruled out."
+    ],
+    "Leaves your computer": "Nothing.",
+    "Who reads the postings": "A model on your own computer, for free. It has to quote the posting for every answer.",
+    "Each morning you see": "Up to 5 jobs, and only ones that post their pay."
+   },
+   "profile": {
+    "name": "Grace",
+    "work": {
+     "industry": "Health care",
+     "titles": [
+      "Staff Nurse",
+      "Senior Staff Nurse",
+      "Practice Nurse"
+     ],
+     "most_of_the_day": "Adult ward or clinic work with patients",
+     "skip_titles": [
+      "Nurse Recruiter",
+      "Care Home Manager"
+     ]
+    },
+    "place": {
+     "country": "United Kingdom",
+     "city": "Manchester",
+     "ways": [
+      "on site"
+     ],
+     "distance": "10 miles",
+     "also": []
+    },
+    "pay": {
+     "lowest": 34000,
+     "currency": "GBP",
+     "per": "year",
+     "show_unposted": false
+    },
+    "kinds": {
+     "goal": [
+      "full time",
+      "part time"
+     ],
+     "for_now": [
+      "temporary"
+     ]
+    },
+    "deal_breakers": {
+     "travel": "rule out",
+     "shifts": "tell me",
+     "permit": "tell me",
+     "drive": "rule out"
+    },
+    "employers": [],
+    "reader": {
+     "model": "local",
+     "most_per_day": 0,
+     "without_asking": 0,
+     "jobs_per_day": 5
+    }
+   }
+  },
+  "omar": {
+   "panel": {
+    "It looks for": "Senior Accountant and Financial Analyst",
+    "It skips by title, before any AI": "Cashier and Insurance Sales",
+    "Whose jobs it reads": "Nobody's yet. Add an employer, or Today stays empty.",
+    "Where": "Hybrid or on site in Cairo or up to 20 km away; remote in Egypt; jobs in Saudi Arabia or the United Arab Emirates",
+    "How far": "It knows 243 towns in Egypt and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
+    "Your main list": "Full time, from EGP 35,000 a month. Pay in another currency is shown and not compared.",
+    "Your For now list": "Contract and freelance, and anything that pays less",
+    "What you check yourself": [
+     "Is this what fills most of the day: Month end closing and reports? If no, skip it.",
+     "Does it need regular nights away from home?",
+     "Does it say whether they sponsor work permits?",
+     "Is most of the pay commission? If yes, skip it."
+    ],
+    "Leaves your computer": "Nothing.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "You do. The desk filters by title, place, kind of job and pay.",
+    "Each morning you see": "Up to 10 jobs, with or without posted pay."
+   },
+   "samples": {
+    "It looks for": "Senior Accountant and Financial Analyst",
+    "It skips by title, before any AI": "Cashier and Insurance Sales",
+    "Where": "Hybrid or on site in Cairo or up to 20 km away; remote in Egypt; jobs in Saudi Arabia or the United Arab Emirates",
+    "How far": "It knows 243 towns in Egypt and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
+    "Your main list": "Full time, from EGP 35,000 a month. Pay in another currency is shown and not compared.",
+    "Your For now list": "Contract and freelance, and anything that pays less",
+    "What you check yourself": [
+     "Is this what fills most of the day: Month end closing and reports? If no, skip it.",
+     "Does it need regular nights away from home?",
+     "Does it say whether they sponsor work permits?",
+     "Is most of the pay commission? If yes, skip it."
+    ],
+    "Leaves your computer": "Nothing.",
+    "Who reads the postings": "You do. The desk filters by title, place, kind of job and pay.",
+    "Each morning you see": "Up to 10 jobs, with or without posted pay."
+   },
+   "profile": {
+    "name": "Omar",
+    "work": {
+     "industry": "Accounting and finance",
+     "titles": [
+      "Senior Accountant",
+      "Financial Analyst"
+     ],
+     "most_of_the_day": "Month end closing and reports",
+     "skip_titles": [
+      "Cashier",
+      "Insurance Sales"
+     ]
+    },
+    "place": {
+     "country": "Egypt",
+     "city": "Cairo",
+     "ways": [
+      "remote",
+      "hybrid",
+      "on site"
+     ],
+     "distance": "20 km",
+     "also": [
+      "Saudi Arabia",
+      "United Arab Emirates"
+     ]
+    },
+    "pay": {
+     "lowest": 35000,
+     "currency": "EGP",
+     "per": "month",
+     "show_unposted": true
+    },
+    "kinds": {
+     "goal": [
+      "full time"
+     ],
+     "for_now": [
+      "contract",
+      "freelance"
+     ]
+    },
+    "deal_breakers": {
+     "travel": "tell me",
+     "permit": "tell me",
+     "commission": "rule out"
+    },
+    "employers": [],
+    "reader": {
+     "model": "none",
+     "most_per_day": 0,
+     "without_asking": 0,
+     "jobs_per_day": 10
+    }
+   }
+  },
+  "new": {
+   "panel": {
+    "It looks for": "Add a job title to start.",
+    "Whose jobs it reads": "Nobody's yet. Add an employer, or Today stays empty.",
+    "Where": "Hybrid or on site anywhere in the United States; remote in the United States",
+    "How far": "You gave no city, so the distance is not checked.",
+    "Your main list": "Full time",
+    "Your For now list": "Nothing yet",
+    "Leaves your computer": "Nothing.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "You do, for now. Claude with an API key can't read real jobs for you yet, so nothing is spent. The desk filters by title, place, kind of job and pay.",
+    "Each morning you see": "Up to 5 jobs, with or without posted pay."
+   },
+   "samples": {
+    "It looks for": "Add a job title to start.",
+    "Where": "Hybrid or on site anywhere in the United States; remote in the United States",
+    "How far": "You gave no city, so the distance is not checked.",
+    "Your main list": "Full time",
+    "Your For now list": "Nothing yet",
+    "Leaves your computer": "Each posting it reads and a few questions about it.",
+    "Who reads the postings": "Claude, up to $1 a day. It has to quote the posting for every answer.",
+    "Each morning you see": "Up to 5 jobs, with or without posted pay."
+   },
+   "profile": {
+    "name": "",
+    "work": {
+     "industry": "Something else",
+     "titles": [],
+     "most_of_the_day": "",
+     "skip_titles": []
+    },
+    "place": {
+     "country": "United States",
+     "city": "",
+     "ways": [
+      "remote",
+      "hybrid",
+      "on site"
+     ],
+     "distance": "20 miles",
+     "also": []
+    },
+    "pay": {
+     "lowest": 0,
+     "currency": "USD",
+     "per": "year",
+     "show_unposted": true
+    },
+    "kinds": {
+     "goal": [
+      "full time"
+     ],
+     "for_now": []
+    },
+    "deal_breakers": {},
+    "employers": [],
+    "reader": {
+     "model": "claude",
+     "most_per_day": 1,
+     "without_asking": 0,
+     "jobs_per_day": 5
+    }
+   }
+  },
+  "private": {
+   "panel": {
+    "It looks for": "Staff Nurse, Senior Staff Nurse and Practice Nurse",
+    "It skips by title, before any AI": "Nurse Recruiter and Care Home Manager",
+    "Whose jobs it reads": "The one employer you follow, each time you press the button on Today. It does not search anywhere else.",
+    "Where": "On site in Manchester or up to 10 miles away",
+    "How far": "It knows 869 towns in the United Kingdom and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
+    "Your main list": "Full time or part time, from £34,000 a year",
+    "Your For now list": "Temporary, and anything that pays less",
+    "What you check yourself": [
+     "Is this what fills most of the day: Adult ward or clinic work with patients? If no, skip it.",
+     "Does it need regular nights away from home? If yes, skip it.",
+     "Are there night shifts or weekends?",
+     "Is a degree required, with no other way in? If yes, skip it.",
+     "Is a licence or certificate required?",
+     "Does it say whether they sponsor work permits? If it says no, skip it.",
+     "Is driving part of the job? If yes, skip it."
+    ],
+    "Leaves your computer": "Only which employers you ask for. Greenhouse sees the ones on its own pages. Your answers, your tracker and your memory stay here.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "You do, for now. Claude with an API key can't read real jobs for you yet, so nothing is spent. The desk filters by title, place, kind of job and pay.",
+    "Each morning you see": "Up to 5 jobs, and only ones that post their pay."
+   },
+   "samples": {
+    "It looks for": "Staff Nurse, Senior Staff Nurse and Practice Nurse",
+    "It skips by title, before any AI": "Nurse Recruiter and Care Home Manager",
+    "Where": "On site in Manchester or up to 10 miles away",
+    "How far": "It knows 869 towns in the United Kingdom and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
+    "Your main list": "Full time or part time, from £34,000 a year",
+    "Your For now list": "Temporary, and anything that pays less",
+    "What it asks about every job": [
+     "Is this what fills most of the day: Adult ward or clinic work with patients? If no, it is ruled out.",
+     "Does it need regular nights away from home? If yes, it is ruled out.",
+     "Are there night shifts or weekends? It tells you.",
+     "Is a degree required, with no other way in? If yes, it is ruled out.",
+     "Is a licence or certificate required? It tells you.",
+     "Does it say whether they sponsor work permits? If it says no, it is ruled out.",
+     "Is driving part of the job? If yes, it is ruled out."
+    ],
+    "Leaves your computer": "Each posting it reads, a few questions about it and your own words for the work.",
+    "Never leaves your computer": "Your lowest pay, which degree you don't have, which licence you don't have and your work permit.",
+    "Who reads the postings": "Claude, up to $1 a day. It has to quote the posting for every answer.",
+    "Each morning you see": "Up to 5 jobs, and only ones that post their pay."
+   },
+   "profile": {
+    "name": "Grace",
+    "work": {
+     "industry": "Health care",
+     "titles": [
+      "Staff Nurse",
+      "Senior Staff Nurse",
+      "Practice Nurse"
+     ],
+     "most_of_the_day": "Adult ward or clinic work with patients",
+     "skip_titles": [
+      "Nurse Recruiter",
+      "Care Home Manager"
+     ]
+    },
+    "place": {
+     "country": "United Kingdom",
+     "city": "Manchester",
+     "ways": [
+      "on site"
+     ],
+     "distance": "10 miles",
+     "also": []
+    },
+    "pay": {
+     "lowest": 34000,
+     "currency": "GBP",
+     "per": "year",
+     "show_unposted": false
+    },
+    "kinds": {
+     "goal": [
+      "full time",
+      "part time"
+     ],
+     "for_now": [
+      "temporary"
+     ]
+    },
+    "deal_breakers": {
+     "travel": "rule out",
+     "shifts": "tell me",
+     "degree": "rule out",
+     "licence": "tell me",
+     "permit": "rule out",
+     "drive": "rule out"
+    },
+    "employers": [
+     "https://boards.greenhouse.io/thornwick"
+    ],
+    "reader": {
+     "model": "claude",
+     "most_per_day": 1,
+     "without_asking": 0,
+     "jobs_per_day": 5
+    }
+   }
+  },
+  "no_ways": {
+   "panel": {
+    "It looks for": "Publication Designer, Brand Designer and Senior Graphic Designer",
+    "It skips by title, before any AI": "UX Designer and Motion Designer",
+    "Whose jobs it reads": "Nobody's yet. Add an employer, or Today stays empty.",
+    "Where": "Jobs in Canada",
+    "Your main list": "Full time, from $80,000 a year. Pay in another currency is shown and not compared.",
+    "Your For now list": "Part time, contract and freelance, and anything that pays less",
+    "What you check yourself": [
+     "Is this what fills most of the day: Long reports, templates and brand systems? If no, skip it.",
+     "Does it need regular nights away from home? If yes, skip it.",
+     "Are there night shifts or weekends?",
+     "Does it need a security clearance or a long background check? If yes, skip it.",
+     "Is most of the pay commission? If yes, skip it."
+    ],
+    "Leaves your computer": "Nothing.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "You do, for now. Claude with an API key can't read real jobs for you yet, so nothing is spent. The desk filters by title, place, kind of job and pay.",
+    "Each morning you see": "Up to 3 jobs, with or without posted pay."
+   },
+   "samples": {
+    "It looks for": "Publication Designer, Brand Designer and Senior Graphic Designer",
+    "It skips by title, before any AI": "UX Designer and Motion Designer",
+    "Where": "Jobs in Canada",
+    "Your main list": "Full time, from $80,000 a year. Pay in another currency is shown and not compared.",
+    "Your For now list": "Part time, contract and freelance, and anything that pays less",
+    "What it asks about every job": [
+     "Is this what fills most of the day: Long reports, templates and brand systems? If no, it is ruled out.",
+     "Does it need regular nights away from home? If yes, it is ruled out.",
+     "Are there night shifts or weekends? It tells you.",
+     "Does it need a security clearance or a long background check? If yes, it is ruled out.",
+     "Is most of the pay commission? If yes, it is ruled out."
+    ],
+    "Leaves your computer": "Each posting it reads, a few questions about it and your own words for the work.",
+    "Never leaves your computer": "Your lowest pay.",
+    "Who reads the postings": "Claude, up to $1 a day. It has to quote the posting for every answer.",
+    "Each morning you see": "Up to 3 jobs, with or without posted pay."
+   },
+   "profile": {
+    "name": "Sam",
+    "work": {
+     "industry": "Design and creative",
+     "titles": [
+      "Publication Designer",
+      "Brand Designer",
+      "Senior Graphic Designer"
+     ],
+     "most_of_the_day": "Long reports, templates and brand systems",
+     "skip_titles": [
+      "UX Designer",
+      "Motion Designer"
+     ]
+    },
+    "place": {
+     "country": "United States",
+     "city": "Washington DC",
+     "ways": [],
+     "distance": "15 miles",
+     "also": [
+      "Canada"
+     ]
+    },
+    "pay": {
+     "lowest": 80000,
+     "currency": "USD",
+     "per": "year",
+     "show_unposted": true
+    },
+    "kinds": {
+     "goal": [
+      "full time"
+     ],
+     "for_now": [
+      "part time",
+      "contract",
+      "freelance"
+     ]
+    },
+    "deal_breakers": {
+     "travel": "rule out",
+     "shifts": "tell me",
+     "clearance": "rule out",
+     "commission": "rule out"
+    },
+    "employers": [],
+    "reader": {
+     "model": "claude",
+     "most_per_day": 1,
+     "without_asking": 0,
+     "jobs_per_day": 3
+    }
+   }
+  },
+  "remote_only": {
+   "panel": {
+    "It looks for": "Senior Accountant and Financial Analyst",
+    "It skips by title, before any AI": "Cashier and Insurance Sales",
+    "Whose jobs it reads": "Nobody's yet. Add an employer, or Today stays empty.",
+    "Where": "Remote in Egypt",
+    "Your main list": "Full time, from EGP 35,000 a month",
+    "Your For now list": "Contract and freelance, and anything that pays less",
+    "What you check yourself": [
+     "Is this what fills most of the day: Month end closing and reports? If no, skip it.",
+     "Does it need regular nights away from home?",
+     "Does it say whether they sponsor work permits?",
+     "Is most of the pay commission? If yes, skip it."
+    ],
+    "Leaves your computer": "Nothing.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "You do. The desk filters by title, place, kind of job and pay.",
+    "Each morning you see": "Up to 10 jobs, with or without posted pay."
+   },
+   "samples": {
+    "It looks for": "Senior Accountant and Financial Analyst",
+    "It skips by title, before any AI": "Cashier and Insurance Sales",
+    "Where": "Remote in Egypt",
+    "Your main list": "Full time, from EGP 35,000 a month",
+    "Your For now list": "Contract and freelance, and anything that pays less",
+    "What you check yourself": [
+     "Is this what fills most of the day: Month end closing and reports? If no, skip it.",
+     "Does it need regular nights away from home?",
+     "Does it say whether they sponsor work permits?",
+     "Is most of the pay commission? If yes, skip it."
+    ],
+    "Leaves your computer": "Nothing.",
+    "Who reads the postings": "You do. The desk filters by title, place, kind of job and pay.",
+    "Each morning you see": "Up to 10 jobs, with or without posted pay."
+   },
+   "profile": {
+    "name": "Omar",
+    "work": {
+     "industry": "Accounting and finance",
+     "titles": [
+      "Senior Accountant",
+      "Financial Analyst"
+     ],
+     "most_of_the_day": "Month end closing and reports",
+     "skip_titles": [
+      "Cashier",
+      "Insurance Sales"
+     ]
+    },
+    "place": {
+     "country": "Egypt",
+     "city": "",
+     "ways": [
+      "remote"
+     ],
+     "distance": "20 km",
+     "also": []
+    },
+    "pay": {
+     "lowest": 35000,
+     "currency": "EGP",
+     "per": "month",
+     "show_unposted": true
+    },
+    "kinds": {
+     "goal": [
+      "full time"
+     ],
+     "for_now": [
+      "contract",
+      "freelance"
+     ]
+    },
+    "deal_breakers": {
+     "travel": "tell me",
+     "permit": "tell me",
+     "commission": "rule out"
+    },
+    "employers": [],
+    "reader": {
+     "model": "none",
+     "most_per_day": 0,
+     "without_asking": 0,
+     "jobs_per_day": 10
+    }
+   }
+  },
+  "no_goal": {
+   "panel": {
+    "It looks for": "Staff Nurse, Senior Staff Nurse and Practice Nurse",
+    "It skips by title, before any AI": "Nurse Recruiter and Care Home Manager",
+    "Whose jobs it reads": "Nobody's yet. Add an employer, or Today stays empty.",
+    "Where": "On site in Manchester or up to 10 miles away",
+    "How far": "It knows 869 towns in the United Kingdom and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
+    "Your main list": "Mark at least one kind of job as your goal.",
+    "Your For now list": "Nothing yet",
+    "What you check yourself": [
+     "Is this what fills most of the day: Adult ward or clinic work with patients? If no, skip it.",
+     "Does it need regular nights away from home? If yes, skip it.",
+     "Are there night shifts or weekends?",
+     "Does it say whether they sponsor work permits?",
+     "Is driving part of the job? If yes, skip it."
+    ],
+    "Leaves your computer": "Nothing.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "You do, for now. A model on your own computer can't read real jobs for you yet. The desk filters by title, place, kind of job and pay.",
+    "Each morning you see": "Up to 5 jobs, and only ones that post their pay."
+   },
+   "samples": {
+    "It looks for": "Staff Nurse, Senior Staff Nurse and Practice Nurse",
+    "It skips by title, before any AI": "Nurse Recruiter and Care Home Manager",
+    "Where": "On site in Manchester or up to 10 miles away",
+    "How far": "It knows 869 towns in the United Kingdom and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
+    "Your main list": "Mark at least one kind of job as your goal.",
+    "Your For now list": "Nothing yet",
+    "What it asks about every job": [
+     "Is this what fills most of the day: Adult ward or clinic work with patients? If no, it is ruled out.",
+     "Does it need regular nights away from home? If yes, it is ruled out.",
+     "Are there night shifts or weekends? It tells you.",
+     "Does it say whether they sponsor work permits? It tells you.",
+     "Is driving part of the job? If yes, it is ruled out."
+    ],
+    "Leaves your computer": "Nothing.",
+    "Who reads the postings": "A model on your own computer, for free. It has to quote the posting for every answer.",
+    "Each morning you see": "Up to 5 jobs, and only ones that post their pay."
+   },
+   "profile": {
+    "name": "Grace",
+    "work": {
+     "industry": "Health care",
+     "titles": [
+      "Staff Nurse",
+      "Senior Staff Nurse",
+      "Practice Nurse"
+     ],
+     "most_of_the_day": "Adult ward or clinic work with patients",
+     "skip_titles": [
+      "Nurse Recruiter",
+      "Care Home Manager"
+     ]
+    },
+    "place": {
+     "country": "United Kingdom",
+     "city": "Manchester",
+     "ways": [
+      "on site"
+     ],
+     "distance": "10 miles",
+     "also": []
+    },
+    "pay": {
+     "lowest": 0,
+     "currency": "GBP",
+     "per": "year",
+     "show_unposted": false
+    },
+    "kinds": {
+     "goal": [],
+     "for_now": []
+    },
+    "deal_breakers": {
+     "travel": "rule out",
+     "shifts": "tell me",
+     "permit": "tell me",
+     "drive": "rule out"
+    },
+    "employers": [],
+    "reader": {
+     "model": "local",
+     "most_per_day": 0,
+     "without_asking": 0,
+     "jobs_per_day": 5
+    }
+   }
+  },
+  "code_reader": {
+   "panel": {
+    "It looks for": "Publication Designer, Brand Designer and Senior Graphic Designer",
+    "It skips by title, before any AI": "UX Designer and Motion Designer",
+    "Whose jobs it reads": "Nobody's yet. Add an employer, or Today stays empty.",
+    "Where": "Hybrid or on site in Washington DC or up to 15 miles away; remote in the United States; jobs in Canada",
+    "How far": "It knows 3,445 towns in the United States and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
+    "Your main list": "Full time, from $80,000 a year. Pay in another currency is shown and not compared.",
+    "Your For now list": "Part time, contract and freelance, and anything that pays less",
+    "What you check yourself": [
+     "Is this what fills most of the day: Long reports, templates and brand systems? If no, skip it.",
+     "Does it need regular nights away from home? If yes, skip it.",
+     "Are there night shifts or weekends?",
+     "Does it need a security clearance or a long background check? If yes, skip it.",
+     "Is most of the pay commission? If yes, skip it."
+    ],
+    "Leaves your computer": "When you use the desk in Claude Code, Claude also gets the postings it reads, your answers, your tracker, your memory and your reports. It never gets your lowest pay, your rules about pay, or what you answered about a degree, a licence or a work permit.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "You do, on the page called Today. Open this folder in Claude Code and ask for your morning list, and Claude reads for you inside your own plan. It asks first, every time. The desk filters by title, place, kind of job and pay.",
+    "Each morning you see": "Up to 3 jobs, with or without posted pay."
+   },
+   "samples": {
+    "It looks for": "Publication Designer, Brand Designer and Senior Graphic Designer",
+    "It skips by title, before any AI": "UX Designer and Motion Designer",
+    "Where": "Hybrid or on site in Washington DC or up to 15 miles away; remote in the United States; jobs in Canada",
+    "How far": "It knows 3,445 towns in the United States and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
+    "Your main list": "Full time, from $80,000 a year. Pay in another currency is shown and not compared.",
+    "Your For now list": "Part time, contract and freelance, and anything that pays less",
+    "What you check yourself": [
+     "Is this what fills most of the day: Long reports, templates and brand systems? If no, skip it.",
+     "Does it need regular nights away from home? If yes, skip it.",
+     "Are there night shifts or weekends?",
+     "Does it need a security clearance or a long background check? If yes, skip it.",
+     "Is most of the pay commission? If yes, skip it."
+    ],
+    "Leaves your computer": "Nothing.",
+    "Who reads the postings": "You do. Claude Code reads real jobs, and not these invented ones. The desk filters by title, place, kind of job and pay.",
+    "Each morning you see": "Up to 3 jobs, with or without posted pay."
+   },
+   "profile": {
+    "name": "Sam",
+    "work": {
+     "industry": "Design and creative",
+     "titles": [
+      "Publication Designer",
+      "Brand Designer",
+      "Senior Graphic Designer"
+     ],
+     "most_of_the_day": "Long reports, templates and brand systems",
+     "skip_titles": [
+      "UX Designer",
+      "Motion Designer"
+     ]
+    },
+    "place": {
+     "country": "United States",
+     "city": "Washington DC",
+     "ways": [
+      "remote",
+      "hybrid",
+      "on site"
+     ],
+     "distance": "15 miles",
+     "also": [
+      "Canada"
+     ]
+    },
+    "pay": {
+     "lowest": 80000,
+     "currency": "USD",
+     "per": "year",
+     "show_unposted": true
+    },
+    "kinds": {
+     "goal": [
+      "full time"
+     ],
+     "for_now": [
+      "part time",
+      "contract",
+      "freelance"
+     ]
+    },
+    "deal_breakers": {
+     "travel": "rule out",
+     "shifts": "tell me",
+     "clearance": "rule out",
+     "commission": "rule out"
+    },
+    "employers": [],
+    "reader": {
+     "model": "code",
+     "most_per_day": 1,
+     "without_asking": 0,
+     "jobs_per_day": 3
+    }
+   }
+  },
+  "zero_limit": {
+   "panel": {
+    "It looks for": "Staff Nurse, Senior Staff Nurse and Practice Nurse",
+    "It skips by title, before any AI": "Nurse Recruiter and Care Home Manager",
+    "Whose jobs it reads": "The 3 employers you follow, each time you press the button on Today. It does not search anywhere else.",
+    "Where": "On site in Manchester or up to 10 miles away",
+    "How far": "It knows 869 towns in the United Kingdom and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
+    "Your main list": "Full time or part time, from £34,000 a year",
+    "Your For now list": "Temporary, and anything that pays less",
+    "What you check yourself": [
+     "Is this what fills most of the day: Adult ward or clinic work with patients? If no, skip it.",
+     "Does it need regular nights away from home? If yes, skip it.",
+     "Are there night shifts or weekends?",
+     "Does it say whether they sponsor work permits?",
+     "Is driving part of the job? If yes, skip it."
+    ],
+    "Leaves your computer": "Only which employers you ask for. Greenhouse and Lever each see the ones on their own pages. Your answers, your tracker and your memory stay here.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "You do, for now. Claude with an API key can't read real jobs for you yet, so nothing is spent. The desk filters by title, place, kind of job and pay.",
+    "Each morning you see": "Up to 5 jobs, and only ones that post their pay."
+   },
+   "samples": {
+    "It looks for": "Staff Nurse, Senior Staff Nurse and Practice Nurse",
+    "It skips by title, before any AI": "Nurse Recruiter and Care Home Manager",
+    "Where": "On site in Manchester or up to 10 miles away",
+    "How far": "It knows 869 towns in the United Kingdom and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
+    "Your main list": "Full time or part time, from £34,000 a year",
+    "Your For now list": "Temporary, and anything that pays less",
+    "What you check yourself": [
+     "Is this what fills most of the day: Adult ward or clinic work with patients? If no, skip it.",
+     "Does it need regular nights away from home? If yes, skip it.",
+     "Are there night shifts or weekends?",
+     "Does it say whether they sponsor work permits?",
+     "Is driving part of the job? If yes, skip it."
+    ],
+    "Leaves your computer": "Nothing.",
+    "Who reads the postings": "You do. With a limit of $0 a day, Claude reads nothing. The desk filters by title, place, kind of job and pay.",
+    "Each morning you see": "Up to 5 jobs, and only ones that post their pay."
+   },
+   "profile": {
+    "name": "Grace",
+    "work": {
+     "industry": "Health care",
+     "titles": [
+      "Staff Nurse",
+      "Senior Staff Nurse",
+      "Practice Nurse"
+     ],
+     "most_of_the_day": "Adult ward or clinic work with patients",
+     "skip_titles": [
+      "Nurse Recruiter",
+      "Care Home Manager"
+     ]
+    },
+    "place": {
+     "country": "United Kingdom",
+     "city": "Manchester",
+     "ways": [
+      "on site"
+     ],
+     "distance": "10 miles",
+     "also": []
+    },
+    "pay": {
+     "lowest": 34000,
+     "currency": "GBP",
+     "per": "year",
+     "show_unposted": false
+    },
+    "kinds": {
+     "goal": [
+      "full time",
+      "part time"
+     ],
+     "for_now": [
+      "temporary"
+     ]
+    },
+    "deal_breakers": {
+     "travel": "rule out",
+     "shifts": "tell me",
+     "permit": "tell me",
+     "drive": "rule out"
+    },
+    "employers": [
+     "https://boards.greenhouse.io/thornwick",
+     "https://jobs.lever.co/pellbrook",
+     "https://jobs.lever.co/quillmarsh"
+    ],
+    "reader": {
+     "model": "claude",
+     "most_per_day": 0,
+     "without_asking": 0,
+     "jobs_per_day": 5
+    }
+   }
+  },
+  "unknown_town": {
+   "panel": {
+    "It looks for": "Pastry Chef",
+    "It skips by title, before any AI": "Catering Sales",
+    "Whose jobs it reads": "Nobody's yet. Add an employer, or Today stays empty.",
+    "Where": "On site in Vaubrillac; remote in France",
+    "How far": "It can't tell how far other towns are from Vaubrillac yet, so your 10 km is not used. A job anywhere else in France stays on your list, with a note.",
+    "Your main list": "Full time, from €28,000 a year",
+    "Your For now list": "Temporary, and anything that pays less",
+    "What you check yourself": [
+     "Is this what fills most of the day: Baking bread and cakes by hand? If no, skip it.",
+     "Are there night shifts or weekends? If yes, skip it."
+    ],
+    "Leaves your computer": "Nothing.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "You do. The desk filters by title, place, kind of job and pay.",
+    "Each morning you see": "Up to 5 jobs, with or without posted pay."
+   },
+   "samples": {
+    "It looks for": "Pastry Chef",
+    "It skips by title, before any AI": "Catering Sales",
+    "Where": "On site in Vaubrillac; remote in France",
+    "How far": "It can't tell how far other towns are from Vaubrillac yet, so your 10 km is not used. A job anywhere else in France stays on your list, with a note.",
+    "Your main list": "Full time, from €28,000 a year",
+    "Your For now list": "Temporary, and anything that pays less",
+    "What you check yourself": [
+     "Is this what fills most of the day: Baking bread and cakes by hand? If no, skip it.",
+     "Are there night shifts or weekends? If yes, skip it."
+    ],
+    "Leaves your computer": "Nothing.",
+    "Who reads the postings": "You do. The desk filters by title, place, kind of job and pay.",
+    "Each morning you see": "Up to 5 jobs, with or without posted pay."
+   },
+   "profile": {
+    "name": "Ines",
+    "work": {
+     "industry": "Hospitality",
+     "titles": [
+      "Pastry Chef"
+     ],
+     "most_of_the_day": "Baking bread and cakes by hand",
+     "skip_titles": [
+      "Catering Sales"
+     ]
+    },
+    "place": {
+     "country": "France",
+     "city": "Vaubrillac",
+     "ways": [
+      "remote",
+      "on site"
+     ],
+     "distance": "10 km",
+     "also": []
+    },
+    "pay": {
+     "lowest": 28000,
+     "currency": "EUR",
+     "per": "year",
+     "show_unposted": true
+    },
+    "kinds": {
+     "goal": [
+      "full time"
+     ],
+     "for_now": [
+      "temporary"
+     ]
+    },
+    "deal_breakers": {
+     "shifts": "rule out"
+    },
+    "employers": [],
+    "reader": {
+     "model": "none",
+     "most_per_day": 0,
+     "without_asking": 0,
+     "jobs_per_day": 5
+    }
+   }
+  }
+ },
+ "countries": {
+  "United States": {
+   "currency": "USD",
+   "per": "year",
+   "unit": "miles",
+   "article": "the ",
+   "money": "$12,345 a year"
+  },
+  "United Kingdom": {
+   "currency": "GBP",
+   "per": "year",
+   "unit": "miles",
+   "article": "the ",
+   "money": "£12,345 a year"
+  },
+  "Egypt": {
+   "currency": "EGP",
+   "per": "month",
+   "unit": "km",
+   "article": "",
+   "money": "EGP 12,345 a month"
+  },
+  "United Arab Emirates": {
+   "currency": "AED",
+   "per": "month",
+   "unit": "km",
+   "article": "the ",
+   "money": "AED 12,345 a month"
+  },
+  "Saudi Arabia": {
+   "currency": "SAR",
+   "per": "month",
+   "unit": "km",
+   "article": "",
+   "money": "SAR 12,345 a month"
+  },
+  "Canada": {
+   "currency": "CAD",
+   "per": "year",
+   "unit": "km",
+   "article": "",
+   "money": "$12,345 a year"
+  },
+  "Australia": {
+   "currency": "AUD",
+   "per": "year",
+   "unit": "km",
+   "article": "",
+   "money": "$12,345 a year"
+  },
+  "Germany": {
+   "currency": "EUR",
+   "per": "year",
+   "unit": "km",
+   "article": "",
+   "money": "€12,345 a year"
+  },
+  "France": {
+   "currency": "EUR",
+   "per": "year",
+   "unit": "km",
+   "article": "",
+   "money": "€12,345 a year"
+  },
+  "India": {
+   "currency": "INR",
+   "per": "year",
+   "unit": "km",
+   "article": "",
+   "money": "₹12,345 a year"
+  },
+  "Nigeria": {
+   "currency": "NGN",
+   "per": "month",
+   "unit": "km",
+   "article": "",
+   "money": "₦12,345 a month"
+  },
+  "Kenya": {
+   "currency": "KES",
+   "per": "month",
+   "unit": "km",
+   "article": "",
+   "money": "KES 12,345 a month"
+  },
+  "Brazil": {
+   "currency": "BRL",
+   "per": "month",
+   "unit": "km",
+   "article": "",
+   "money": "R$12,345 a month"
+  },
+  "Philippines": {
+   "currency": "PHP",
+   "per": "month",
+   "unit": "km",
+   "article": "the ",
+   "money": "₱12,345 a month"
+  }
+ }
+}

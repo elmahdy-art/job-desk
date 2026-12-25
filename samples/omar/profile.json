@@ -1,0 +1,36 @@
+{
+ "name": "Omar",
+ "work": {
+  "industry": "Accounting and finance",
+  "titles": ["Senior Accountant", "Financial Analyst"],
+  "most_of_the_day": "Month end closing and reports",
+  "skip_titles": ["Cashier", "Insurance Sales"]
+ },
+ "place": {
+  "country": "Egypt",
+  "city": "Cairo",
+  "ways": ["remote", "hybrid", "on site"],
+  "distance": "20 km",
+  "also": ["United Arab Emirates", "Saudi Arabia"]
+ },
+ "pay": {
+  "lowest": 35000,
+  "currency": "EGP",
+  "per": "month",
+  "show_unposted": true
+ },
+ "kinds": {
+  "goal": ["full time"],
+  "for_now": ["contract", "freelance"]
+ },
+ "deal_breakers": {
+  "travel": "tell me",
+  "permit": "tell me",
+  "commission": "rule out"
+ },
+ "reader": {
+  "model": "none",
+  "most_per_day": 0,
+  "jobs_per_day": 10
+ }
+}

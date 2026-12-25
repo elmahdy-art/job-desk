@@ -1,0 +1,12 @@
+{
+ "_note": "Where each posting belongs for Grace, and the reason. 'read' is when a model reads the postings, 'nobody' is with no AI at all. Postings not listed here are meant for someone else and go out by title.",
+ "ashdown-301": {"read": "main", "nobody": "main"},
+ "larkfield-77": {"read": "main", "nobody": "main"},
+ "brackenwater-5": {"read": "now: kind", "nobody": "now: kind"},
+ "tibbfield-16": {"read": "now: pay", "nobody": "now: pay"},
+ "fellgate-42": {"read": "out: drive", "nobody": "main"},
+ "irkdale-9": {"read": "out: pay", "nobody": "out: pay"},
+ "wharfemoor-55": {"read": "out: place", "nobody": "out: place"},
+ "moorline-19": {"read": "out: place", "nobody": "out: place"},
+ "hollinbrook-2": {"read": "out: title", "nobody": "out: title"}
+}

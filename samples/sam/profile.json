@@ -1,0 +1,37 @@
+{
+ "name": "Sam",
+ "work": {
+  "industry": "Design and creative",
+  "titles": ["Publication Designer", "Brand Designer", "Senior Graphic Designer"],
+  "most_of_the_day": "Long reports, templates and brand systems",
+  "skip_titles": ["UX Designer", "Motion Designer"]
+ },
+ "place": {
+  "country": "United States",
+  "city": "Washington DC",
+  "ways": ["remote", "hybrid", "on site"],
+  "distance": "15 miles",
+  "also": ["Canada"]
+ },
+ "pay": {
+  "lowest": 80000,
+  "currency": "USD",
+  "per": "year",
+  "show_unposted": true
+ },
+ "kinds": {
+  "goal": ["full time"],
+  "for_now": ["part time", "contract", "freelance"]
+ },
+ "deal_breakers": {
+  "travel": "rule out",
+  "shifts": "tell me",
+  "clearance": "rule out",
+  "commission": "rule out"
+ },
+ "reader": {
+  "model": "claude",
+  "most_per_day": 1,
+  "jobs_per_day": 3
+ }
+}

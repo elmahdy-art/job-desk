@@ -1,0 +1,37 @@
+{
+ "name": "Grace",
+ "work": {
+  "industry": "Health care",
+  "titles": ["Staff Nurse", "Senior Staff Nurse", "Practice Nurse"],
+  "most_of_the_day": "Adult ward or clinic work with patients",
+  "skip_titles": ["Nurse Recruiter", "Care Home Manager"]
+ },
+ "place": {
+  "country": "United Kingdom",
+  "city": "Manchester",
+  "ways": ["on site"],
+  "distance": "10 miles",
+  "also": []
+ },
+ "pay": {
+  "lowest": 34000,
+  "currency": "GBP",
+  "per": "year",
+  "show_unposted": false
+ },
+ "kinds": {
+  "goal": ["full time", "part time"],
+  "for_now": ["temporary"]
+ },
+ "deal_breakers": {
+  "travel": "rule out",
+  "shifts": "tell me",
+  "permit": "tell me",
+  "drive": "rule out"
+ },
+ "reader": {
+  "model": "local",
+  "most_per_day": 0,
+  "jobs_per_day": 5
+ }
+}

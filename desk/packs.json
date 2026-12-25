@@ -1,0 +1,69 @@
+{
+ "_note": "Employers to start with, by country and field. Each one had an open job of that field in that country on this day, on a public job page. It is no advice, and Job desk has no tie to any of them. An empty list means that nobody was found.",
+ "day": "2026-12-23",
+ "employers": {
+  "Accurx": "https://jobs.ashbyhq.com/accurx", "Amber Charter Schools": "https://boards.greenhouse.io/ambercharterschools",
+  "Blank Street": "https://boards.greenhouse.io/blankstreet", "Bosta": "https://jobs.lever.co/Bosta", "Brex": "https://boards.greenhouse.io/brex",
+  "Brooke Charter Schools": "https://boards.greenhouse.io/brookecharterschools", "Canonical": "https://boards.greenhouse.io/canonical",
+  "Chime": "https://boards.greenhouse.io/chime", "Convene": "https://boards.greenhouse.io/convene", "Crusoe": "https://jobs.ashbyhq.com/crusoe",
+  "Datadog": "https://boards.greenhouse.io/datadog", "Deliveroo": "https://jobs.ashbyhq.com/deliveroo", "DEPT": "https://boards.greenhouse.io/dept",
+  "DoorDash": "https://boards.greenhouse.io/doordashusa", "Duolingo": "https://boards.greenhouse.io/duolingo",
+  "Figma": "https://boards.greenhouse.io/figma", "Flexport": "https://boards.greenhouse.io/flexport",
+  "Flo Health": "https://boards.greenhouse.io/flohealth", "Foodics": "https://apply.workable.com/foodics",
+  "Freedom Solar Power": "https://jobs.lever.co/freedomsolarpower", "GitLab": "https://boards.greenhouse.io/gitlab",
+  "GoCardless": "https://boards.greenhouse.io/gocardless", "Gopuff": "https://jobs.lever.co/gopuff",
+  "Great Oaks Charter School": "https://boards.greenhouse.io/gonyc", "Gusto": "https://boards.greenhouse.io/gusto",
+  "HelloFresh": "https://boards.greenhouse.io/hellofresh", "Included Health": "https://jobs.lever.co/includedhealth",
+  "Klaviyo": "https://boards.greenhouse.io/klaviyo", "Klivvr": "https://jobs.lever.co/klivvr", "Lyft": "https://boards.greenhouse.io/lyft",
+  "Lyra Health": "https://jobs.lever.co/lyrahealth", "MongoDB": "https://boards.greenhouse.io/mongodb", "Monzo": "https://boards.greenhouse.io/monzo",
+  "Multiverse": "https://jobs.ashbyhq.com/multiverse", "Notion": "https://jobs.ashbyhq.com/notion",
+  "Octopus Energy": "https://jobs.lever.co/octoenergy", "Ogilvy": "https://boards.greenhouse.io/ogilvy",
+  "One Medical": "https://boards.greenhouse.io/onemedical", "Oscar Health": "https://boards.greenhouse.io/oscar",
+  "Palantir": "https://jobs.lever.co/palantir", "PetroApp": "https://apply.workable.com/petroapp", "Primer": "https://jobs.ashbyhq.com/primer",
+  "Ramp": "https://jobs.ashbyhq.com/ramp", "Ro": "https://jobs.lever.co/ro", "Robinhood": "https://boards.greenhouse.io/robinhood",
+  "Samsara": "https://boards.greenhouse.io/samsara", "Sollis Health": "https://boards.greenhouse.io/sollishealth",
+  "Squarespace": "https://boards.greenhouse.io/squarespace", "Starling": "https://apply.workable.com/starling-bank",
+  "Stripe": "https://boards.greenhouse.io/stripe", "Strive Health": "https://boards.greenhouse.io/strivehealth",
+  "Sweetgreen": "https://boards.greenhouse.io/sweetgreen", "Synthesia": "https://jobs.ashbyhq.com/synthesia", "Thndr": "https://jobs.ashbyhq.com/thndr",
+  "Toast": "https://boards.greenhouse.io/toast", "VaynerMedia": "https://boards.greenhouse.io/vaynermedia",
+  "Zipline": "https://boards.greenhouse.io/flyzipline", "Zopa": "https://jobs.lever.co/zopa"
+ },
+ "packs": {
+  "United States": {
+   "Design and creative": ["Brex", "Duolingo", "Figma", "Gusto", "Notion", "Ramp", "Squarespace", "Stripe"],
+   "Health care": ["Included Health", "Lyra Health", "One Medical", "Oscar Health", "Ro", "Sollis Health", "Strive Health"],
+   "Accounting and finance": ["Brex", "Crusoe", "Lyft", "MongoDB", "Robinhood", "Squarespace", "Stripe"],
+   "Teaching": ["Amber Charter Schools", "Brooke Charter Schools", "Great Oaks Charter School", "Primer"],
+   "Software and IT": ["Datadog", "Figma", "GitLab", "MongoDB", "Notion", "Samsara", "Stripe"],
+   "Hospitality": ["Blank Street", "Convene", "Gopuff", "Sweetgreen"],
+   "Construction and trades": ["Crusoe", "Freedom Solar Power", "HelloFresh", "Zipline"],
+   "Customer support": ["Datadog", "Klaviyo", "Notion", "Ramp", "Robinhood", "Samsara", "Toast"],
+   "Marketing and communications": ["Brex", "Chime", "Gusto", "HelloFresh", "Klaviyo", "Ogilvy", "VaynerMedia"],
+   "Logistics and driving": ["DoorDash", "Flexport", "Gopuff", "HelloFresh", "Ro", "Zipline"]
+  },
+  "United Kingdom": {
+   "Design and creative": ["Blank Street", "DEPT", "Flo Health", "Monzo", "Multiverse", "Octopus Energy", "Ogilvy", "Synthesia"],
+   "Health care": [],
+   "Accounting and finance": ["Canonical", "Convene", "GoCardless", "HelloFresh", "Multiverse", "Octopus Energy", "Palantir"],
+   "Teaching": [],
+   "Software and IT": ["Canonical", "GitLab", "Monzo", "Octopus Energy", "Palantir", "Starling", "Zopa"],
+   "Hospitality": ["Blank Street", "Convene"],
+   "Construction and trades": ["Blank Street", "HelloFresh", "Octopus Energy"],
+   "Customer support": ["Accurx", "Canonical", "GoCardless", "Octopus Energy", "Stripe", "Zopa"],
+   "Marketing and communications": ["DEPT", "Flo Health", "Monzo", "Multiverse", "Octopus Energy", "Ogilvy", "Synthesia", "VaynerMedia"],
+   "Logistics and driving": ["Deliveroo", "HelloFresh"]
+  },
+  "Egypt": {
+   "Design and creative": ["PetroApp"],
+   "Health care": [],
+   "Accounting and finance": ["Bosta", "PetroApp"],
+   "Teaching": [],
+   "Software and IT": ["Bosta", "Klivvr", "PetroApp", "Thndr"],
+   "Hospitality": [],
+   "Construction and trades": ["Bosta"],
+   "Customer support": ["Foodics", "PetroApp"],
+   "Marketing and communications": ["Foodics"],
+   "Logistics and driving": ["Bosta"]
+  }
+ }
+}

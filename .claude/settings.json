@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "autoMemoryEnabled": false,
+  "env": {
+    "JOBDESK_GUARDED": "yes"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(python claude_desk.py *)",
+      "Bash(python3 claude_desk.py *)",
+      "PowerShell(python claude_desk.py *)",
+      "PowerShell(python3 claude_desk.py *)",
+      "Edit(/my_desk/from_claude.json)"
+    ],
+    "ask": [
+      "Bash(python claude_desk.py agree *)",
+      "Bash(python3 claude_desk.py agree *)",
+      "PowerShell(python claude_desk.py agree *)",
+      "PowerShell(python3 claude_desk.py agree *)",
+      "Bash(python claude_desk.py applied *)",
+      "Bash(python3 claude_desk.py applied *)",
+      "PowerShell(python claude_desk.py applied *)",
+      "PowerShell(python3 claude_desk.py applied *)",
+      "Bash(python claude_desk.py add-rule *)",
+      "Bash(python3 claude_desk.py add-rule *)",
+      "PowerShell(python claude_desk.py add-rule *)",
+      "PowerShell(python3 claude_desk.py add-rule *)"
+    ],
+    "deny": [
+      "Read(/my_desk/profile.json)",
+      "Read(/my_desk/pay_rules.md)",
+      "Read(/my_desk/private_list.md)",
+      "Read(/my_desk/*.part)",
+      "Read(/.env)",
+      "mcp__*",
+      "WebFetch",
+      "WebSearch",
+      "Agent",
+      "Monitor"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I \"${CLAUDE_PROJECT_DIR}/desk/guard.py\" || python3 -I \"${CLAUDE_PROJECT_DIR}/desk/guard.py\"",
+            "timeout": 30,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

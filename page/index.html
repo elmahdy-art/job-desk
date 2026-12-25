@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="desk-key" content="THE_KEY">
+<title>Set up, Job desk</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/Jost-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/Jost-Bold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="page.css">
+<script type="module" src="page.js"></script>
+</head>
+<body>
+
+<header class="top">
+  <span class="brand">Job desk</span>
+  <nav aria-label="Parts of the desk">
+    <a href="#setup" aria-current="page">Set up</a>
+    <a href="#today">Today</a>
+    <a href="#tracker">Tracker</a>
+    <a href="#memory">Memory</a>
+  </nav>
+</header>
+
+<main>
+
+<section data-view="setup">
+  <h1 tabindex="-1">Tell it about you. The desk shapes itself around your answers.</h1>
+  <p class="lead">Fill in what you can. Anything you skip gets a sensible default, and you can change it any day. The panel shows what each answer changes.</p>
+  <noscript><p class="lead">This page needs JavaScript, and it is turned off in this browser.</p></noscript>
+
+  <div class="broken" id="broken" role="alert" hidden>
+    <h2>The desk can't open your answers.</h2>
+    <ul id="why"></ul>
+    <p id="what-now"></p>
+    <button class="btn" type="button" id="again">Try again</button>
+  </div>
+
+  <div class="cols" id="cols" hidden>
+    <form id="form" autocomplete="off" spellcheck="false" novalidate>
+
+      <section class="sec">
+        <h2>1. Your work</h2>
+        <div class="row">
+          <div class="f" data-f="name">
+            <label for="name">First name</label>
+            <input id="name" name="name" type="text" dir="auto">
+          </div>
+          <div class="f" data-f="work.industry">
+            <label for="industry">Field</label>
+            <select id="industry" name="work.industry"></select>
+            <p class="hint" data-hint="work.industry"></p>
+          </div>
+        </div>
+        <div class="f" data-f="work.titles">
+          <label for="titles">Job titles you'd say yes to</label>
+          <div class="chips"><input id="titles" type="text" dir="auto"></div>
+          <div class="sug"></div>
+          <p class="hint" data-hint="work.titles"></p>
+        </div>
+        <div class="f" data-f="work.most_of_the_day">
+          <label for="day">What should fill most of your day?</label>
+          <textarea id="day" name="work.most_of_the_day" dir="auto"></textarea>
+          <p class="hint" data-hint="work.most_of_the_day"></p>
+        </div>
+        <div class="f" data-f="work.skip_titles">
+          <label for="skip">Titles that sound right but aren't</label>
+          <div class="chips"><input id="skip" type="text" dir="auto"></div>
+          <div class="sug"></div>
+          <p class="hint" data-hint="work.skip_titles"></p>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h2>2. Where</h2>
+        <div class="row">
+          <div class="f" data-f="place.country">
+            <label for="country">Country</label>
+            <select id="country" name="place.country"></select>
+          </div>
+          <div class="f" data-f="place.city">
+            <label for="city">City or region</label>
+            <input id="city" name="place.city" type="text" dir="auto">
+            <p class="hint" data-hint="place.city"></p>
+          </div>
+          <div class="f" data-f="place.distance">
+            <label for="distance">How far you'd go</label>
+            <input id="distance" name="place.distance" type="text">
+            <p class="hint" data-hint="place.distance"></p>
+          </div>
+        </div>
+        <fieldset class="f" data-f="place.ways">
+          <legend>How you'd like to work</legend>
+          <div class="checks" data-checks="place.ways"></div>
+        </fieldset>
+        <fieldset class="f" data-f="place.also">
+          <legend>Other countries you'd take a job in</legend>
+          <div class="checks many" data-checks="place.also"></div>
+        </fieldset>
+      </section>
+
+      <section class="sec">
+        <h2>3. Pay</h2>
+        <div class="row">
+          <div class="f" data-f="pay.lowest">
+            <label for="lowest">The least you'd accept</label>
+            <input id="lowest" name="pay.lowest" type="text" inputmode="decimal" data-none="0">
+          </div>
+          <div class="f" data-f="pay.currency">
+            <label for="currency">Currency</label>
+            <select id="currency" name="pay.currency"></select>
+          </div>
+          <div class="f" data-f="pay.per">
+            <label for="per">For each</label>
+            <select id="per" name="pay.per"></select>
+          </div>
+        </div>
+        <p class="hint under" data-hint="pay.lowest"></p>
+        <div class="f checks" data-f="pay.show_unposted">
+          <label><input type="checkbox" name="pay.show_unposted" data-yes>Show jobs that don't post their pay</label>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h2 id="kinds">4. Kind of job</h2>
+        <div data-grid="kinds"></div>
+      </section>
+
+      <section class="sec">
+        <h2 id="deal_breakers">5. Deal breakers</h2>
+        <div data-grid="deal_breakers"></div>
+      </section>
+
+      <section class="sec">
+        <h2>6. Employers you follow</h2>
+        <div class="f" data-f="employers">
+          <label for="employer">Paste the address of an employer's job page</label>
+          <div class="with-button">
+            <input id="employer" type="text" inputmode="url">
+            <button class="btn quiet" type="button" id="follow">Add</button>
+          </div>
+          <p class="hint" data-hint="employers"></p>
+          <div class="packs" id="packs" role="group" aria-label="Starter packs">
+            <p class="hint" id="packs-about"></p>
+            <ul id="offers"></ul>
+            <p class="hint" id="packs-none"></p>
+          </div>
+          <p class="told"><span id="told" role="status"></span> <span id="told-far"></span></p>
+          <ul class="follows" id="follows"></ul>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h2>7. How it runs</h2>
+        <div class="row">
+          <div class="f" data-f="reader.model">
+            <label for="model">Who reads the postings</label>
+            <select id="model" name="reader.model"></select>
+          </div>
+          <div class="f" data-f="reader.most_per_day">
+            <label for="most">Dollars a day, at most</label>
+            <input id="most" name="reader.most_per_day" type="text" inputmode="decimal">
+          </div>
+          <div class="f" data-f="reader.without_asking">
+            <label for="unasked">Read without asking</label>
+            <input id="unasked" name="reader.without_asking" type="text" inputmode="numeric">
+            <p class="hint" data-hint="reader.without_asking"></p>
+          </div>
+          <div class="f" data-f="reader.jobs_per_day">
+            <label for="jobs">Jobs a day</label>
+            <input id="jobs" name="reader.jobs_per_day" type="text" inputmode="numeric">
+          </div>
+        </div>
+      </section>
+
+      <div class="bar">
+        <button class="latest" type="button" id="latest" hidden></button>
+        <button class="btn" type="submit">Shape my desk</button>
+        <p id="state" role="status"></p>
+        <div class="choose" id="choose" hidden>
+          <button class="btn quiet" type="button" id="over">Save this page over it</button>
+          <button class="btn quiet" type="button" id="reload">Load the file instead</button>
+        </div>
+      </div>
+    </form>
+
+    <aside class="side" id="side" aria-labelledby="side-name" tabindex="0">
+      <h2 id="side-name">What your answers change</h2>
+      <p class="hint" id="fresh">It updates as you type.</p>
+      <dl id="lines"></dl>
+      <details>
+        <summary>See the file with your answers</summary>
+        <p class="hint" id="file"></p>
+        <pre id="text" tabindex="0"></pre>
+      </details>
+    </aside>
+  </div>
+  <p class="unseen" id="news" aria-live="polite"></p>
+</section>
+
+<section data-view="today" hidden>
+  <h1 tabindex="-1">Today's jobs, sorted by your answers.</h1>
+  <p class="lead">One press reads the job pages of every employer you follow. What fits comes first, and below it you see what was ruled out and why. A job's title opens the real posting in a new tab. Once you decide on a job, it leaves this list. Say why when a job is wrong, and the desk suggests a rule.</p>
+  <div class="go">
+    <button class="btn" type="button" id="read">Get the open jobs</button>
+    <p><span id="read-state" role="status"></span> <span id="read-far"></span></p>
+  </div>
+  <p class="unseen" id="went" role="status"></p>
+  <div class="cols">
+    <div class="day" id="list"></div>
+    <aside class="side" id="beside" aria-labelledby="sources-name" tabindex="0" hidden>
+      <h2 id="sources-name">Where these jobs come from</h2>
+      <ul class="sources" id="sources"></ul>
+      <div id="yours" hidden>
+        <h2>What you check yourself</h2>
+        <ul id="questions"></ul>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section data-view="tracker" hidden>
+  <h1 tabindex="-1">Where every job stands.</h1>
+  <p class="lead">A job counts as sent only when you say so, and the desk keeps the day you said it. A form you did not finish is not an application.</p>
+  <div id="tracker"></div>
+  <div class="bar" id="last" hidden>
+    <p id="last-words" role="status"></p>
+    <button class="btn quiet" type="button" id="undo">Take it back</button>
+  </div>
+</section>
+
+<section data-view="memory" hidden>
+  <h1 tabindex="-1">What it remembers.</h1>
+  <p class="lead">Plain text files on your computer. You can read them, fix them or delete them, and searching them uses no AI.</p>
+  <div class="ask">
+    <label for="asked">Ask your notes</label>
+    <input id="asked" type="text" dir="auto" autocomplete="off" spellcheck="false" maxlength="300" placeholder="An employer, a rule, a word">
+  </div>
+  <p class="hint" id="found" role="status"></p>
+  <ul class="hits" id="hits" hidden></ul>
+  <div class="mem" id="mem">
+    <nav id="pages" aria-label="Pages of the memory"></nav>
+    <div id="page"></div>
+  </div>
+  <div class="bar" id="kept" hidden>
+    <p id="kept-words" role="status"></p>
+    <button class="btn quiet" type="button" id="restore">Take it back</button>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

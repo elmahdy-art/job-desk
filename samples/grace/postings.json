@@ -1,0 +1,101 @@
+[
+ {
+  "id": "ashdown-301",
+  "employer": "Ashdown General Hospital",
+  "title": "Staff Nurse, Acute Medicine",
+  "location": "Manchester, United Kingdom",
+  "posted": "2026-12-21",
+  "url": "https://jobs.example.org/ashdown/301",
+  "pay": "£35,900 to £41,200 a year",
+  "employment_type": "Full time",
+  "text": "You will look after adults on a 28 bed medical ward, from the day they arrive to the day they go home. The ward runs a rota with one week of nights in four, planned six weeks ahead. You need to be a registered nurse, with a nursing degree or a diploma. Sponsorship is available for this post. Full time, 37.5 hours a week."
+ },
+ {
+  "id": "larkfield-77",
+  "employer": "Larkfield Surgery",
+  "title": "Practice Nurse",
+  "location": "Stockport, United Kingdom",
+  "posted": "2026-12-18",
+  "url": "https://jobs.example.org/larkfield/77",
+  "pay": "",
+  "employment_type": "Part time",
+  "text": "You will run clinics for vaccines, wound care and long term conditions. The surgery is open Monday to Friday, 8 am to 6 pm, so there are no nights. We want someone for 30 hours a week. The pay is £36,000 a year for full hours."
+ },
+ {
+  "id": "brackenwater-5",
+  "employer": "Brackenwater Care",
+  "title": "Staff Nurse, bank shifts",
+  "location": "Manchester, United Kingdom",
+  "posted": "2026-12-20",
+  "url": "https://jobs.example.org/brackenwater/5",
+  "pay": "£21 an hour",
+  "employment_type": "Temporary",
+  "text": "Pick the shifts that suit you on our two adult wards, days or nights. This is temporary work with no fixed hours, and wages arrive every Friday."
+ },
+ {
+  "id": "tibbfield-16",
+  "employer": "Tibbfield Health Centre",
+  "title": "Practice Nurse",
+  "location": "Manchester, United Kingdom",
+  "posted": "2026-12-17",
+  "url": "https://jobs.example.org/tibbfield/16",
+  "pay": "£29,500 to £31,000 a year",
+  "employment_type": "Full time",
+  "text": "You will see patients in clinic for blood pressure checks, dressings and vaccines. The centre opens on Saturday mornings and everyone takes a turn. Full time."
+ },
+ {
+  "id": "fellgate-42",
+  "employer": "Fellgate Home Nursing",
+  "title": "Staff Nurse, clinic and home visits",
+  "location": "Manchester, United Kingdom",
+  "posted": "2026-12-19",
+  "url": "https://jobs.example.org/fellgate/42",
+  "pay": "£37,000 to £40,000 a year",
+  "employment_type": "Full time",
+  "text": "You will run our day clinic in the morning and visit patients at home in the afternoon. You drive between visits every day, so you need your own car. Full time, days only."
+ },
+ {
+  "id": "irkdale-9",
+  "employer": "Irkdale Hospital",
+  "title": "Senior Staff Nurse",
+  "location": "Salford, United Kingdom",
+  "posted": "2026-12-20",
+  "url": "https://jobs.example.org/irkdale/9",
+  "pay": "",
+  "employment_type": "Full time",
+  "text": "You will lead a small team on an adult surgery ward and teach the new starters. There are some nights, shared out fairly. Pay is competitive and depends on experience. Full time."
+ },
+ {
+  "id": "wharfemoor-55",
+  "employer": "Wharfemoor Infirmary",
+  "title": "Staff Nurse",
+  "location": "Leeds, United Kingdom",
+  "posted": "2026-12-19",
+  "url": "https://jobs.example.org/wharfemoor/55",
+  "pay": "£36,000 to £42,000 a year",
+  "employment_type": "Full time",
+  "text": "You will care for adults on a heart ward, in a team of twelve. Days and nights in turn. Full time."
+ },
+ {
+  "id": "moorline-19",
+  "employer": "Moorline Health Advice",
+  "title": "Practice Nurse, phone advice",
+  "location": "Remote, United Kingdom",
+  "posted": "2026-12-16",
+  "url": "https://jobs.example.org/moorline/19",
+  "pay": "£35,500 a year",
+  "employment_type": "Full time",
+  "text": "You will answer calls from patients who are not sure what to do next, and book them into the right clinic. You work from home with the phone and screen we send you. Full time."
+ },
+ {
+  "id": "hollinbrook-2",
+  "employer": "Hollinbrook Recruitment",
+  "title": "Staff Nurse Recruiter",
+  "location": "Manchester, United Kingdom",
+  "posted": "2026-12-21",
+  "url": "https://jobs.example.org/hollinbrook/2",
+  "pay": "£38,000 a year",
+  "employment_type": "Full time",
+  "text": "You will find nurses for hospitals across the city, call them, and match them to wards. Sales experience helps. Full time."
+ }
+]

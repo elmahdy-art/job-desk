@@ -1,0 +1,101 @@
+[
+ {
+  "id": "nilebridge-14",
+  "employer": "Nilebridge Trading",
+  "title": "Senior Accountant",
+  "location": "Nasr City, Cairo, Egypt",
+  "posted": "2026-12-21",
+  "url": "https://jobs.example.org/nilebridge/14",
+  "pay": "EGP 38,000 to 45,000 a month",
+  "employment_type": "Full time",
+  "text": "You will close the books every month, check the tax files and write the reports the owners read. Sunday to Thursday in our Nasr City office. Full time."
+ },
+ {
+  "id": "gulfline-260",
+  "employer": "Gulfline Logistics",
+  "title": "Senior Accountant",
+  "location": "Dubai, United Arab Emirates",
+  "posted": "2026-12-20",
+  "url": "https://jobs.example.org/gulfline/260",
+  "pay": "AED 9,500 to 11,000 a month",
+  "employment_type": "Full time",
+  "text": "You will run month end closing for three warehouses and report to the finance manager. We sponsor the work permit and pay for your flight. You visit our second branch once every three months, two nights each time. Full time, on site in Dubai."
+ },
+ {
+  "id": "deltareed-8",
+  "employer": "Delta Reed Foods",
+  "title": "Financial Analyst",
+  "location": "Giza, Egypt (hybrid)",
+  "posted": "2026-12-19",
+  "url": "https://jobs.example.org/deltareed/8",
+  "pay": "",
+  "employment_type": "Full time",
+  "text": "You will follow the costs of two factories and prepare the monthly report. Three days a week in Giza and two from home. The salary is agreed at the interview. Full time."
+ },
+ {
+  "id": "papyrus-61",
+  "employer": "Papyrus Press",
+  "title": "Accountant, freelance",
+  "location": "Remote, Egypt",
+  "posted": "2026-12-18",
+  "url": "https://jobs.example.org/papyrus/61",
+  "pay": "EGP 2,100 a day",
+  "employment_type": "Freelance",
+  "text": "A small publisher needs its books closed at the end of each month. Freelance work from home, about six days a month."
+ },
+ {
+  "id": "lotusgate-33",
+  "employer": "Lotus Gate Stores",
+  "title": "Accountant",
+  "location": "Cairo, Egypt",
+  "posted": "2026-12-18",
+  "url": "https://jobs.example.org/lotusgate/33",
+  "pay": "EGP 18,000 to 22,000 a month",
+  "employment_type": "Full time",
+  "text": "You will record the daily takings of nine shops, match them with the bank and close the month. Full time, in our Cairo office."
+ },
+ {
+  "id": "sandgrouse-4",
+  "employer": "Sandgrouse Capital",
+  "title": "Financial Analyst",
+  "location": "Cairo, Egypt",
+  "posted": "2026-12-17",
+  "url": "https://jobs.example.org/sandgrouse/4",
+  "pay": "EGP 60,000 a month",
+  "employment_type": "Full time",
+  "text": "You will prepare reports for clients and bring in new ones. Most of what you earn is commission on the clients you bring. Full time, in our Cairo office."
+ },
+ {
+  "id": "felucca-3",
+  "employer": "Blue Felucca Tours",
+  "title": "Accountant, mornings",
+  "location": "Cairo, Egypt",
+  "posted": "2026-12-16",
+  "url": "https://jobs.example.org/felucca/3",
+  "pay": "EGP 36,000 a month",
+  "employment_type": "Part time",
+  "text": "You will keep the books of a small travel company and close each month with the owner. Part time, four mornings a week in our Cairo office."
+ },
+ {
+  "id": "corniche-27",
+  "employer": "Corniche Textiles",
+  "title": "Senior Accountant",
+  "location": "Alexandria, Egypt (on site)",
+  "posted": "2026-12-20",
+  "url": "https://jobs.example.org/corniche/27",
+  "pay": "EGP 40,000 a month",
+  "employment_type": "Full time",
+  "text": "You will lead month end closing for the mill and the shop. On site in Alexandria, Sunday to Thursday. Full time."
+ },
+ {
+  "id": "sunbark-70",
+  "employer": "Sunbark Insurance",
+  "title": "Financial Analyst, insurance sales",
+  "location": "Cairo, Egypt",
+  "posted": "2026-12-21",
+  "url": "https://jobs.example.org/sunbark/70",
+  "pay": "EGP 45,000 a month",
+  "employment_type": "Full time",
+  "text": "You will call people who asked for a price, explain the plans and close the sale. Full time, in our Cairo office."
+ }
+]

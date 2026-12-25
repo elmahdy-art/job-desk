@@ -1,0 +1,13 @@
+{
+ "Design and creative": {"titles": ["Graphic Designer", "Brand Designer", "Publication Designer"], "skip_titles": ["UX Designer", "Motion Designer"]},
+ "Health care": {"titles": ["Staff Nurse", "Practice Nurse", "Physiotherapist"], "skip_titles": ["Nurse Recruiter", "Care Home Manager"]},
+ "Accounting and finance": {"titles": ["Accountant", "Financial Analyst", "Payroll Officer"], "skip_titles": ["Cashier", "Insurance Sales"]},
+ "Teaching": {"titles": ["Primary Teacher", "Teaching Assistant", "Lecturer"], "skip_titles": ["Education Sales", "Trainer"]},
+ "Software and IT": {"titles": ["Web Developer", "IT Support", "Data Analyst"], "skip_titles": ["Solutions Sales", "Tech Recruiter"]},
+ "Hospitality": {"titles": ["Chef", "Restaurant Manager", "Barista"], "skip_titles": ["Catering Sales"]},
+ "Construction and trades": {"titles": ["Electrician", "Site Supervisor", "Carpenter"], "skip_titles": ["Construction Sales"]},
+ "Customer support": {"titles": ["Support Agent", "Customer Success Manager"], "skip_titles": ["Telesales"]},
+ "Marketing and communications": {"titles": ["Communications Officer", "Content Writer", "Social Media Manager"], "skip_titles": ["Door to Door Marketing"]},
+ "Logistics and driving": {"titles": ["Delivery Driver", "Warehouse Supervisor", "Dispatcher"], "skip_titles": ["Logistics Sales"]},
+ "Something else": {"titles": [], "skip_titles": []}
+}

@@ -1,0 +1,5 @@
+.env
+.venv/
+__pycache__/
+my_desk/
+.claude/settings.local.json

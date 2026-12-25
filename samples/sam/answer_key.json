@@ -1,0 +1,12 @@
+{
+ "_note": "Where each posting belongs for Sam, and the reason. 'read' is when a model reads the postings, 'nobody' is with no AI at all. Postings not listed here are meant for someone else and go out by title.",
+ "harbor-5112": {"read": "main", "nobody": "main"},
+ "ledgerline-9f2c": {"read": "main", "nobody": "main"},
+ "northgate-c7": {"read": "now: kind", "nobody": "now: kind"},
+ "thistlegate-7": {"read": "now: pay", "nobody": "now: pay"},
+ "copperfern-204": {"read": "out: travel", "nobody": "main"},
+ "stonewick-88": {"read": "out: clearance", "nobody": "main"},
+ "saltbox-19": {"read": "out: work", "nobody": "main"},
+ "lanternlake-12": {"read": "out: place", "nobody": "out: place"},
+ "quillwave-31": {"read": "out: title", "nobody": "out: title"}
+}

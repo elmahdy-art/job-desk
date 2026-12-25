@@ -1,0 +1,12 @@
+{
+ "_note": "Where each posting belongs for Omar, and the reason. 'read' is when a model reads the postings, 'nobody' is with no AI at all, which is what Omar chose. Postings not listed here are meant for someone else and go out by title.",
+ "nilebridge-14": {"read": "main", "nobody": "main"},
+ "gulfline-260": {"read": "main", "nobody": "main"},
+ "deltareed-8": {"read": "main", "nobody": "main"},
+ "papyrus-61": {"read": "now: kind", "nobody": "now: kind"},
+ "lotusgate-33": {"read": "now: pay", "nobody": "now: pay"},
+ "sandgrouse-4": {"read": "out: commission", "nobody": "main"},
+ "felucca-3": {"read": "out: kind", "nobody": "out: kind"},
+ "corniche-27": {"read": "out: place", "nobody": "out: place"},
+ "sunbark-70": {"read": "out: title", "nobody": "out: title"}
+}

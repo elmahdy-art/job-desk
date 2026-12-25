@@ -1,0 +1,13 @@
+What Job desk uses that other people made
+
+The list of towns, desk/towns.txt
+  Data from GeoNames, https://www.geonames.org/
+  Licence: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+  Taken from cities15000.zip at https://download.geonames.org/export/dump/ on 23 December 2026.
+  It was changed for Job desk: fewer columns, only names in Latin letters, fewer names in other languages, positions
+  rounded, letters for the states of the United States, Canada, Australia and the parts of the United Kingdom, a few short
+  names added by hand (NYC, DC), and places left out that the desk has no country for.
+  GeoNames gives the data as it is, with no promise that it is right, and has nothing to do with Job desk.
+
+The typeface Jost, page/fonts
+  Licence: SIL Open Font License 1.1, in page/fonts/OFL.txt
