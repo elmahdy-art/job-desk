@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Job Desk · Grace’s shortlist</title>
+<style>
+@font-face{font-family:Jost;src:url("../page/fonts/Jost-Regular.ttf")}@font-face{font-family:Jost;font-weight:700;src:url("../page/fonts/Jost-Bold.ttf")}
+*{box-sizing:border-box;min-width:0}body{background:#f7f4f0;margin:0;color:#15171c;font:18px/1.42 Jost,Arial,sans-serif}
+main,header,footer{margin:auto;width:min(93%,1080px)}header,footer,.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 18px}
+header{padding:21px 0;border-bottom:2px solid}header b{font-size:23px}header span{font-size:16px;color:#57534e}h1,h2,p{margin:0}
+h1{font:400 clamp(40px,5.65vw,72px)/1.05 Jost,Arial,sans-serif;letter-spacing:-.035em;margin:39px 0 17px;text-wrap:balance;max-width:24ch}
+.lead{max-width:48em;color:#524d47;font-size:clamp(18px,2vw,22px)}
+button{cursor:pointer;font:inherit;color:inherit;background:transparent;padding:10px 17px;min-height:45px;border:1px solid #7b746c;border-radius:3px}
+button:hover{border-color:#9e3b23;color:#9e3b23}button[aria-pressed=true]{color:#fff;background:#9e3b23;border-color:#9e3b23}
+:focus-visible{outline:3px solid #2340c7;outline-offset:4px}
+#stages{display:flex;gap:8px;flex-wrap:wrap;margin:30px 0 18px}
+.board{display:grid;grid-template-columns:minmax(285px,1fr) 1.7fr;border-top:2px solid #15171c;background:#fffdfa}
+aside{background:#203b32;color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:26px;padding:30px}
+#count{font-size:108px;line-height:1;font-weight:400}aside h2{font-weight:400;font-size:31px;line-height:1.15;margin-bottom:10px}
+#split{color:#d7e6dd}table{width:100%;border-collapse:collapse;font-size:16px}td,th{text-align:left;padding:12px 15px;border-bottom:1px solid #d7d1c8}
+th{font-weight:400;color:#625b57}td:last-child{color:#2b6148;font-weight:700}tr.out{background:#f6e6df}tr.out td:last-child{color:#932e17}
+.note{font-size:16px;color:#58534f;margin:16px 0 38px;max-width:77ch}
+footer{border-top:1px solid #bdb2a9;padding:22px 0 40px;font-size:16px}a{color:#92351e;text-underline-offset:4px}
+@media(max-width:835px){.board{display:block}aside{display:grid;grid-template-columns:minmax(100px,.7fr) 2fr;gap:20px;padding:18px}#count{font-size:70px}aside h2{font-size:24px}aside p{font-size:16px}#stages{display:grid;grid-template-columns:1fr 1fr;margin-top:22px}h1{margin-top:25px}button{font-size:16px;padding:9px 4px}td,th{padding:9px;font-size:15px}}
+@media(max-width:540px){td:nth-child(2),th:nth-child(2){display:none}td small{display:block;color:#605752}header{padding:12px 0}#count{font-size:60px}aside{padding:13px;grid-template-columns:minmax(62px,1fr) 2fr;gap:12px}aside h2{font-size:22px}#split{font-size:14px}h1{font-size:37px}}
+@media(min-width:541px){td small{display:none}}
+</style></head><body>
+<header><b>Job Desk</b><span>Recorded demo · Fictional jobs · No live search</span></header>
+<main><h1>One job is too far away. What happens to the rest?</h1>
+<p class="lead">Grace is a nurse in Manchester. Compare her matches before and after she declines the Medlockside job, adds a five mile limit and pauses it again.</p>
+<div id="stages" role="group" aria-label="Show Grace’s matches at each step">
+<button>Before</button><button>Decline one job</button><button>Add the rule</button><button>Pause the rule</button></div>
+<div class="board"><aside aria-live="polite" aria-atomic="true"><div><div id="count"></div><p id="split"></p></div><div><h2 id="title"></h2><p id="detail"></p></div></aside>
+<table><thead><tr><th>Job</th><th>Employer</th><th>Result</th></tr></thead><tbody id="list"></tbody></table></div>
+<noscript>The match count goes from nine to eight, then five, then back to eight. Enable JavaScript to compare the jobs.</noscript>
+<p class="note">Grace sees up to five jobs a day. “Additional” means the job fits but is outside the daily list. She already had a seven mile rule. The shorter limit takes precedence until she pauses it.</p></main>
+<footer><span>Job Desk · Mohamed Elmahdy</span><a href="https://elmahdy.art">Design portfolio</a></footer>
+<script>
+const runs=[{"shown":[["Pellbrook","staff nurse","Full time"],["Irkdale Hospital","staff nurse","Permanent"],["Irkdale Hospital","senior staff nurse, theatres","Permanent"],["Brackenwater Care","staff nurse, community team","Permanent"],["Medlockside Practice","practice nurse","Permanent"]],"over":[["Irkdale Hospital","staff nurse, renal unit","Permanent"],["Larkfield Surgery","practice nurse, long term conditions","Permanent"],["Pellbrook","practice nurse","Part time"],["Irkdale Hospital","bank staff nurse","Temporary"]]},{"shown":[["Pellbrook","staff nurse","Full time"],["Irkdale Hospital","staff nurse","Permanent"],["Irkdale Hospital","senior staff nurse, theatres","Permanent"],["Brackenwater Care","staff nurse, community team","Permanent"]],"over":[["Irkdale Hospital","staff nurse, renal unit","Permanent"],["Larkfield Surgery","practice nurse, long term conditions","Permanent"],["Pellbrook","practice nurse","Part time"],["Irkdale Hospital","bank staff nurse","Temporary"]]},{"shown":[["Pellbrook","staff nurse","Full time"],["Irkdale Hospital","staff nurse","Permanent"],["Irkdale Hospital","senior staff nurse, theatres","Permanent"],["Pellbrook","practice nurse","Part time"]],"over":[["Irkdale Hospital","bank staff nurse","Temporary"]]},{"shown":[["Pellbrook","staff nurse","Full time"],["Irkdale Hospital","staff nurse","Permanent"],["Irkdale Hospital","senior staff nurse, theatres","Permanent"],["Brackenwater Care","staff nurse, community team","Permanent"]],"over":[["Irkdale Hospital","staff nurse, renal unit","Permanent"],["Larkfield Surgery","practice nurse, long term conditions","Permanent"],["Pellbrook","practice nurse","Part time"],["Irkdale Hospital","bank staff nurse","Temporary"]]}];
+const jobs=[...runs[0].shown,...runs[0].over];
+const copy=[
+['Nine jobs fit','Five appear on Today. Four more fit her search. Medlockside Practice is about six miles away.'],
+['Eight still fit','Grace declines one job. The proposed five mile limit would hide three others. Nothing else changes until she accepts it.'],
+['Three more jobs drop out','A closer job takes an open place on Today. The daily list still shows four jobs, even though three matches are now filtered out.'],
+['Three matches return','Grace pauses the rule. The original job stays declined because that was a separate choice.']];
+const get=id=>document.getElementById(id);
+const buttons=[...document.querySelectorAll('button')];
+const has=(arr,item)=>arr.some(x=>JSON.stringify(x)===JSON.stringify(item));
+function draw(i){
+  const state=runs[i];
+  buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)));
+  get('count').textContent=state.shown.length+state.over.length;
+  get('split').textContent=state.shown.length+' shown · '+state.over.length+' additional';
+  get('title').textContent=copy[i][0];get('detail').textContent=copy[i][1];
+  get('list').replaceChildren();
+  for(const job of jobs){
+    const row=get('list').insertRow();
+    const result=has(state.shown,job)?'Today':has(state.over,job)?'Additional':job[0]==='Medlockside Practice'?'Declined':'Filtered';
+    if(['Declined','Filtered'].includes(result))row.className='out';
+    const role=row.insertCell();role.textContent=job[1].replace(/\b\w/g,c=>c.toUpperCase());
+    const name=document.createElement('small');name.textContent=job[0];role.append(name);
+    row.insertCell().textContent=job[0];row.insertCell().textContent=result;
+  }
+}
+buttons.forEach((b,i)=>b.onclick=()=>draw(i));draw(0);
+</script></body></html>

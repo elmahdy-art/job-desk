@@ -460,3 +460,89 @@ mark { background: var(--wash); color: inherit; }
 }
 @media (max-height: 480px) { .top, .bar { position: static; } }   /* very little room, or a page made much larger */
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* The fixed header always distinguishes the simulated desk from a real one. */
+.demo-label, .demo-caution { display: none; }
+.demo .demo-label { display: inline-block; margin-left: auto; color: var(--hot); font-size: .95rem; font-weight: 700; order: 1; }
+.demo .demo-caution { display: block; color: var(--mute); margin-top: 10px; max-width: 65ch; font-size: .95rem; }
+.demo .try [id$="-about"] p:first-child, .demo .asks p:first-child { color: var(--ok); font-weight: 700; }
+.guide { margin: 0 0 24px; }
+.guide-head, #step-move, .day-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.guide-head strong { color: var(--hot); font-size: 1.06rem; }
+.guide-head .link { min-height: 44px; padding-inline: 6px; }
+#steps { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; }
+#steps button { min-height: 48px; padding: 8px 3px; text-align: start; font-size: 1.03rem; background: none; border: 0; border-top: 4px solid var(--line); cursor: pointer; }
+#steps button:hover { color: var(--hot); border-color: var(--edge); }
+#steps button[aria-current] { color: var(--hot); font-weight: 700; border-color: currentColor; }
+#step-move { margin: 0 0 10px; }
+#next-step { margin-left: auto; }
+#form .sec { padding: 16px 0 24px; border-top: 1px solid var(--line); }
+#form .sec h2 { margin-bottom: 12px; }
+#form .bar { align-items: center; }
+#cols { margin-top: 20px; }
+.day-heading h1 { max-width: none; }
+[data-view=today] .go { margin-top: 9px; color: var(--mute); font-size: 1rem; }
+.how-list { margin-top: 5px; }
+.how-list summary, #review-jobs summary { min-height: 44px; padding: 9px 0; }
+.how-list .lead { margin: 0 0 10px; font-size: 1rem; }
+#review-jobs { border-block: 1px solid var(--line); margin-top: 10px; }
+#review-jobs summary { font-weight: 700; }
+#review-jobs .reading { margin: 4px 0 18px; }
+[data-view=today] .cols { margin-top: 20px; }
+#list .sec { padding-top: 14px; }
+#list .sec h2 { color: var(--mute); font-size: 1.125rem; margin-bottom: 13px; }
+#list .sec h3 { font-size: 1.65rem; line-height: 1.2; }
+#list .sec h3 a { text-decoration-thickness: 1px; }
+#list .jobs .who { margin: 5px 0 3px; }
+#list .jobs .hint { margin-top: 4px; }
+#list .facts { font-size: 1.1rem; }
+#list .nobody { margin: 0 0 22px; color: var(--mute); padding-top: 14px; border-top: 1px solid var(--line); }
+.previous-jobs { padding: 8px 0 16px; }
+.previous-jobs ul { margin: 12px 0; padding: 0; list-style: none; }
+.previous-jobs li { padding: 12px 0; border-top: 1px solid var(--line); }
+.previous-jobs .hint { margin-top: 6px; }
+.limit { max-width: 62ch; margin: 22px 0 10px; padding: 16px 20px; background: var(--sheet); border-left: 4px solid var(--hot); font-size: 1.15rem; }
+.wrong .offer:not([hidden]) + #says { border-left: 3px solid var(--ok); padding: 5px 12px; color: var(--ink); margin-block: 12px; }
+#tracker { margin-top: 26px; }
+#tracker .board { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 22px; }
+#tracker .col h2 { font-size: 1.35rem; margin-bottom: 14px; }
+#tracker .card { padding: 18px; margin-bottom: 12px; }
+#tracker .card > strong { font-size: .98rem; margin-bottom: 4px; }
+#tracker .card > a, #tracker .card > strong + span { font-size: 1.34rem; line-height: 1.22; margin-bottom: 10px; text-wrap: pretty; }
+#tracker .card .next { margin-top: 13px; padding-block: 10px 4px; border-top: 1px solid var(--line); font-weight: 700; }
+#tracker .card .proof { font-size: .95rem; }
+#tracker .card summary { display: list-item; min-height: 40px; padding-block: 9px 6px; }
+#tracker .none { border-color: var(--edge); color: var(--mute); }
+#tracker .col.none { order: 1; }
+@media (max-width: 930px) {
+  #tracker .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .demo .top { gap: 2px 12px; }
+  .demo .top nav { order: 2; flex-basis: 100%; }
+}
+@media (max-width: 640px) {
+  #tracker .board { grid-template-columns: minmax(0, 1fr); }
+  #tracker .card { padding: 15px 16px 10px; }
+  .demo .demo-label { font-size: .875rem; }
+  .top { gap: 1px 8px; }
+  .top nav { width: 100%; justify-content: space-between; margin: 0; }
+  .top nav a { padding: 10px 2px; font-size: clamp(.875rem, 4.1vw, 1rem); }
+  #steps button { font-size: .92rem; }
+  #steps { grid-template-columns: .7fr 1fr .72fr 1.05fr; }
+  #steps { gap: 4px; }
+  .guide { margin-bottom: 10px; }
+  #cols { margin-top: 12px; }
+  #form .bar .btn[type=submit] { padding-inline: 12px; }
+  #form .bar p { flex-basis: 120px; }
+  #form .bar { gap: 5px 10px; }
+  [data-view=today] .cols { margin-top: 12px; }
+  .day-heading { gap: 14px; }
+  .day-heading h1 { font-size: 1.96rem; }
+  #list .note { font-size: .94rem; }
+  #review-jobs { margin-top: 6px; }
+  #list .sec h3 { font-size: 1.42rem; }
+}
+@media (max-width: 360px) {
+  #steps { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #steps button { min-height: 42px; }
+  .demo .demo-label { font-size: .8rem; }
+}

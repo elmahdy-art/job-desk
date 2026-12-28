@@ -378,6 +378,13 @@ class Folder:
         (known, lost), (agreed, idle) = self._decided(), self._agreed(me)
         jobs = self.sort(me, known, agreed)
         page = self.reading.today(me, saved is not None, jobs=jobs) | self._buttons(known, agreed)
+        if not chat:
+            # The current posting may differ from a previous job with the same title.
+            # No tracker fields beyond the state or changes to the original decision.
+            page["revisit"] = [
+                {"title": v["title"], "employer": v["employer"], "place": v["place"], "pay": v["pay"],
+                 "url": v["url"], "site": sites.framed(v["url"]), "state": v["row"]["state"]}
+                for v in jobs["elsewhere"] if not v["near"]]
         if read and not shape.named(me) and not sites.ticked(me):
             page["state"] = "There is nobody to ask yet."
         page["notes"] = [*page["notes"], *lost, *idle, *trouble]
@@ -801,6 +808,7 @@ class Folder:
 
 class Desk(Folder, ThreadingHTTPServer):
     """One person's desk as a page, for this computer only."""
+    demo = False  # Only the fixture launcher sets this in its own process.
     allow_reuse_address = os.name != "nt"   # on Windows it would let another program share the port, and hear the answers
 
     def __init__(self, home: Path, port: int = 0):
@@ -868,7 +876,11 @@ class Request(BaseHTTPRequestHandler):
         if not name:
             return self.say(404, "There is nothing here.")
         body = (ROOT / "page" / name).read_bytes()
-        self.give(200, kind, body.replace(b"THE_KEY", self.server.key.encode()) if name == "index.html" else body)
+        if name == "index.html":
+            body = body.replace(b"THE_KEY", self.server.key.encode())
+            if self.server.demo:
+                body = body.replace(b"<body>", b'<body class="demo">')
+        self.give(200, kind, body)
 
     def do_POST(self) -> None:
         said = self.headers.get("Content-Length", "")

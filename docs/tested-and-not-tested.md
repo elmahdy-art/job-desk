@@ -6,8 +6,8 @@ This page says what was measured, what nobody has tried yet, where the desk stop
 
 | What | Number | Where it comes from |
 |---|---|---|
-| Tests | 1,209 | [tests](../tests), the files that start with `test_` |
-| Rules broken on purpose, one at a time, to see if a test notices | 1,093, all noticed | [tests/break_it.py](../tests/break_it.py) |
+| Tests | 1,215 | [tests](../tests), the files that start with `test_` |
+| Rules broken on purpose, one at a time, to see if a test notices | 1,093, all noticed in the earlier build | [tests/break_it.py](../tests/break_it.py) |
 | Towns it knows the place of | 34,260 | [desk/towns.txt](../desk/towns.txt) |
 | Real postings it was held against | 2,772 | [real-postings.md](real-postings.md) |
 
@@ -70,7 +70,7 @@ How well real AIs read is in [Letting an AI read](letting-an-ai-read.md).
 
 **The desk itself**
 
-* A job you decided on stays away for good, also when the same employer posts the same title a year later.
+* A new posting with a familiar employer and title can stay off the shortlist because you already made a decision. In Today, open “Review postings linked to earlier decisions” to see the current postings. Reviewing one leaves your record unchanged.
 * "Take it back" works until you close the desk, also for a name you added on the Job board.
 * If you delete the folder while "Look for me" is on, its task stays in Windows. It finds no program to start then, so it does nothing. You can delete it in the Task Scheduler.
 
@@ -96,4 +96,4 @@ They ask no real employer, no real job site and no real AI, they never start `cl
 python tests/test_page.py
 ```
 
-`test_browser.py`, `test_browser_board.py`, `test_browser_byself.py`, `test_browser_reading.py`, `test_browser_scout.py` and `test_browser_try.py` need Chrome or Edge. `test_desk.py` and `break_it.py` need the packages in `requirements.txt`. `break_it.py` works in throwaway copies and takes a few minutes.
+`test_browser.py` and the files starting with `test_browser_` need Chrome or Edge. `test_desk.py` and `break_it.py` need the packages in `requirements.txt`. `break_it.py` works in throwaway copies and takes a few minutes.

@@ -881,7 +881,7 @@ STRANGERS = [
     ("the README and the page behind it name two numbers of tests", "Readme.test_the_numbers_in_the_table_are_the_ones_in_the_folder", TOLD, " tests pass.", "0 tests pass."),
     ("the number of places to look yourself is made up", "Readme.test_the_numbers_in_the_table_are_the_ones_in_the_folder", COMES_FROM, " are in [desk/look_yourself.json]", "0 are in [desk/look_yourself.json]"),
     ("the README shows a picture that is not there", "Readme.test_every_file_and_every_picture_it_names_is_there", TOLD, "(docs/today.png)", "(docs/morning.png)"),
-    ("somebody who can't see a picture hears nothing about it", "Readme.test_every_file_and_every_picture_it_names_is_there", TOLD, "![Omar's Tracker. Two things are due, and three jobs stand in its columns.]", "![The Tracker]"),
+    ("somebody who can't see a picture hears nothing about it", "Readme.test_every_file_and_every_picture_it_names_is_there", TOLD, "![Omar’s tracker shows upcoming tasks and job cards with employer names in English and Arabic.]", "![The Tracker]"),
     ("a link in a page leads nowhere", "Readme.test_every_link_in_the_folder_leads_somewhere", COMES_FROM, "](letting-an-ai-read.md)", "](docs/letting-an-ai-read.md)"),
     ("a page behind the README can't be found", "Readme.test_every_page_can_be_found_and_says_what_it_answers", TOLD, "](docs/where-the-jobs-come-from.md)", "](docs/real-postings.md)"),
     ("the README grows again", "Readme.test_it_is_short_and_in_order", TOLD, "## The rules it keeps\n", "## The rules it keeps\n\n" + "One more thing that is true. " * 60 + "\n"),
@@ -896,11 +896,11 @@ STRANGERS = [
     ("the README gives a command that needs one word more", "Readme.test_a_command_can_be_typed_the_way_it_stands_there",
      ASKS_AN_AI, "`python today.py grace`", "`python today.py`"),
     ("a visitor has to set up the desk before they see one", "Readme.test_somebody_who_only_looks_finds_the_demo_first",
-     TOLD, "type this in its folder:\n", "type this in its folder:\n\n```\npython open_desk.py\n```\n"),
+     TOLD, "Run Grace’s demo from the project folder.\n", "Run this first.\n\n```\npython open_desk.py\n```\n"),
     ("the README does not say that USAJOBS gets the mail address", "Readme.test_it_says_what_every_job_site_gets", BEHIND, "**and your mail address**", "and nothing else"),
-    ("the README sells", "Readme.test_it_is_written_plainly", TOLD, "It runs on your own computer, as a page in your browser, and it never", "It is a powerful job search, and it never"),
+    ("the README sells", "Readme.test_it_is_written_plainly", TOLD, "It works without AI and it never", "It is a powerful job search, and it never"),
     ("the README says that every kind of AI was tried", "Readme.test_what_it_says_about_trying_an_ai_is_true", ASKS_AN_AI, "The other three kinds were only tried with played ones.", "The other three kinds work as well."),
-    ("a file tells whose computer it was written on", "Readme.test_nothing_in_the_folder_names_somebodys_computer_or_mail", TOLD, "## Credits\n", "## Credits\n\nC:" + "\\Users\\somebody\\job-desk\n"),
+    ("a file tells whose computer it was written on", "Readme.test_nothing_in_the_folder_names_somebodys_computer_or_mail", TOLD, "## Credits and license\n", "## Credits and license\n\nC:" + "\\Users\\somebody\\job-desk\n"),
 ]
 SEARCHED = [
     ("NHS Jobs is ticked by itself in Scotland", "Suits.test_the_health_service_of_scotland_and_of_northern_ireland_posts_elsewhere", SITE, " and not elsewhere(site, me)]", "]"),
@@ -1356,7 +1356,7 @@ if os.name == "nt":
         ("a sign that Windows changes gets through", "Found.test_every_word_gets_through_a_cmd_as_it_is", STARTED, "if any(set(word) & set('\"%\\r\\n') or word.endswith(\"\\\\\") for word in words):", "if False:")]
 BROWSER += [
     ("a page that is loaded again forgets that it reads", "Trying.test_stop_and_a_page_that_is_loaded_again",
-     SCRIPT, '  trying.show(got.try);\n  tell({});', '  tell({});'),
+     SCRIPT, '  trying.show(got.try);\n  if (trying.reads && !expanded)', '  if (trying.reads && !expanded)'),
     ("how far it is stands still", "Trying.test_before_while_it_reads_and_after",
      SCRIPT, "    if (it.reads) timer = setTimeout(it.ask, 600, 'look');\n", ''),
     ("the bar stays empty", "Trying.test_before_while_it_reads_and_after",
@@ -1369,7 +1369,7 @@ BROWSER += [
      SCRIPT, "if (here === 'setup' && choices && !trying.reads && !trying.box.hidden) trying.ask('look');", ''),
     ("why it did not work is not shown", "Trying.test_a_program_that_is_missing_or_has_nobody_signed_in",
      SCRIPT, '    put(amiss, ...lines([problem, lacks, ...orders]));\n', ''),
-    ("nobody says who pays", "Trying.test_every_choice_says_who_pays_and_what_it_takes", SCRIPT, "  $('#takes').textContent = choices.takes[form.elements['reader.model'].value] ?? '';\n", ""),
+    ("nobody says who pays", "Trying.test_every_choice_says_who_pays_and_what_it_takes", SCRIPT, "  $('#takes').textContent = demo ? demoPrice : choices.takes[form.elements['reader.model'].value] ?? '';\n", ""),
     ("the keyboard is nowhere when the button goes", "Trying.test_a_button_that_goes_away_gives_the_focus_to_its_title",
      SCRIPT, '    if (had_focus && button.hidden) head.focus({ preventScroll: true });\n', ''),
     ("it moves under the mouse", "Trying.test_the_rest_of_the_page_goes_on_and_holds_still_under_the_mouse",

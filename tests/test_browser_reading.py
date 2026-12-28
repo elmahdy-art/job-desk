@@ -46,6 +46,8 @@ class Reading(InBrowser):
             self.ask("read")
         tab.click(".top a[href='#today']")
         tab.until("document.querySelector('#list').children.length > 0")
+        if tab.js("document.querySelector('#review-jobs summary').checkVisibility() && !document.querySelector('#review-jobs').open"):
+            tab.click('#review-jobs summary')
         return tab
 
     def seen(self, tab: chrome.Tab, what: str) -> str:

@@ -26,7 +26,7 @@ BREAKER_NAMES = {
 }
 # The first question. What each answer does stands under it, and the panel says the rest.
 MINDS = {
-    "yes": ("Yes, I'll name them", "You paste their job pages in part 6, and the desk reads those."),
+    "yes": ("Yes, I'll name them", "Add their job pages under Sources & AI. The desk will check those employers."),
     "no": ("No, search my field", "The desk asks job sites for your titles. You choose the sites on the Job board."),
     "both": ("Both", "The desk reads the employers you name and asks the job sites too."),
 }
@@ -60,7 +60,7 @@ WRONG = {"title": "Not really my work", "far": "Too far", "pay": "Pay is too low
 ASKS = {"Applied": "Where the proof is, if you have it", "Closed": "Why, if you want to keep it"}
 SAYS = {"Applied": "Yes, I applied", "Closed": "Close it"}   # the button for a move that says something
 HINTS = {
-    "work.industry": "It changes the titles suggested below and the starter packs in part 6. When the desk searches your field, it also decides which job sites "
+    "work.industry": "It changes the suggested titles and the starter packs under Sources & AI. When the desk searches your field, it also decides which job sites "
                      "are ticked at first.",
     "work.titles": "A job fits when its title has every word of one of these. Senior, junior and lead make no difference.",
     "work.most_of_the_day": "On this page you check it yourself. When Claude or Codex reads for you in a chat, it gets these words, and a job "

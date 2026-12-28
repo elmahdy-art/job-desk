@@ -15,7 +15,8 @@
 <body>
 
 <header class="top">
-  <span class="brand">Job desk</span>
+  <span class="brand">Job Desk</span>
+  <span class="demo-label">Demo · Simulated AI costs $0</span>
   <nav aria-label="Parts of the desk">
     <a href="#setup" aria-current="page">Set up</a>
     <a href="#today">Today</a>
@@ -28,8 +29,9 @@
 <main>
 
 <section data-view="setup">
-  <h1 tabindex="-1">Tell it about you. The desk shapes itself around your answers.</h1>
-  <p class="lead">Fill in what you can. Anything you skip gets a sensible default, and you can change it any day. The panel shows what each answer changes.</p>
+  <h1 tabindex="-1">Set up your search</h1>
+  <p class="lead">Skip any question and change it later. Save at any step with “Shape my desk”.</p>
+  <p class="demo-caution">This demo uses fictional data. Pasted addresses and starter packs can still contact real job pages.</p>
   <noscript><p class="lead">This page needs JavaScript, and it is turned off in this browser.</p></noscript>
 
   <div class="broken" id="broken" role="alert" hidden>
@@ -41,6 +43,18 @@
 
   <div class="cols" id="cols" hidden>
     <form id="form" autocomplete="off" spellcheck="false" novalidate>
+      <div class="guide">
+        <div class="guide-head">
+          <strong id="step-count" aria-live="polite"></strong>
+          <button class="link" type="button" id="all-steps">Show all</button>
+        </div>
+        <div id="steps" role="group" aria-label="Set up steps">
+          <button type="button">Work</button>
+          <button type="button">Place &amp; pay</button>
+          <button type="button">Job fit</button>
+          <button type="button">Sources &amp; AI</button>
+        </div>
+      </div>
 
       <section class="sec">
         <h2 id="mind">Do you have employers in mind?</h2>
@@ -186,6 +200,10 @@
         <div class="try" id="try" hidden></div>
       </section>
 
+      <div id="step-move">
+        <button class="btn quiet" type="button" id="previous-step">Back</button>
+        <button class="btn" type="button" id="next-step">Next</button>
+      </div>
       <div class="bar">
         <button class="latest" type="button" id="latest" hidden></button>
         <button class="btn" type="submit">Shape my desk</button>
@@ -212,14 +230,20 @@
 </section>
 
 <section data-view="today" hidden>
-  <h1 tabindex="-1">Today's jobs, sorted by your answers.</h1>
-  <p class="lead" id="lead">One press reads the job pages of every employer you follow. What fits comes first, and below it you see what was ruled out and why. A job's title opens the real posting in a new tab. Once you decide on a job, it leaves this list. Say why when a job is wrong, and the desk suggests a rule.</p>
-  <div class="go">
+  <div class="day-heading"><h1 tabindex="-1">Today’s shortlist</h1>
     <button class="btn" type="button" id="read">Get the open jobs</button>
+  </div>
+  <div class="go">
     <p><span id="read-state" role="status"></span> <span id="read-far"></span></p>
   </div>
+  <details class="how-list"><summary>How the search works</summary>
+  <p class="lead" id="lead">One press reads the job pages of every employer you follow. What fits comes first, and below it you see what was ruled out and why. A job's title opens the real posting in a new tab. Once you decide on a job, it leaves this list. Say why when a job is wrong, and the desk suggests a rule.</p>
+  </details>
   <div class="byself" data-itself="today" hidden></div>
-  <div class="try reading" id="reading" hidden></div>
+  <details id="review-jobs" hidden>
+    <summary>Review with AI</summary>
+    <div class="try reading" id="reading" hidden></div>
+  </details>
   <p class="unseen" id="went" role="status"></p>
   <div class="cols">
     <div class="day" id="list"></div>
@@ -235,7 +259,7 @@
 </section>
 
 <section data-view="board" hidden>
-  <h1 tabindex="-1">Open jobs in your field, whoever posted them.</h1>
+  <h1 tabindex="-1">Job board</h1>
   <p class="lead">For when you have no employer in mind. The desk asks whole job sites for your titles and sorts what they send by your answers. The best ones also go to Today.</p>
   <div class="go" id="board-go" hidden>
     <button class="btn" type="button" id="look-now">Look now</button>
@@ -277,8 +301,8 @@
 </section>
 
 <section data-view="tracker" hidden>
-  <h1 tabindex="-1">Where every job stands.</h1>
-  <p class="lead">A job counts as sent only when you say so, and the desk keeps the day you said it. A form you did not finish is not an application.</p>
+  <h1 tabindex="-1">Application tracker</h1>
+  <p class="lead">Only you can mark a job as applied. A form you did not finish is not an application.</p>
   <div id="tracker"></div>
   <div class="bar" id="last" hidden>
     <p id="last-words" role="status"></p>
@@ -287,7 +311,7 @@
 </section>
 
 <section data-view="memory" hidden>
-  <h1 tabindex="-1">What it remembers.</h1>
+  <h1 tabindex="-1">Search memory</h1>
   <p class="lead">Plain text files on your computer. You can read them, fix them or delete them, and searching them uses no AI.</p>
   <div class="ask">
     <label for="asked">Ask your notes</label>

@@ -255,6 +255,7 @@ class Ticks(OnBoard):
         tab.until("document.querySelector('#tick-says').textContent !== ''")
         self.to(tab, "setup")
         self.says(tab, "Whose jobs it reads", "NHS Jobs, Teaching Vacancies and Arbeitnow")
+        tab.click("#all-steps")
         tab.write("#city", "Leeds")
         self.save_and_wait(tab)
         self.assertEqual((self.file_now()["place"]["city"], self.file_now()["search"]), ("Leeds", {"mind": "no", "sites": ["nhs", "teaching", "arbeitnow"]}))
@@ -273,6 +274,7 @@ class Ticks(OnBoard):
         tab.until("document.querySelector('#tick-says').textContent !== ''")
         self.assertEqual((self.file_now()["name"], self.saved()), ("Somebody else", ["nhs", "teaching", "arbeitnow"]))
         self.to(tab, "setup")
+        tab.click("#steps button:nth-child(2)")
         tab.write("#city", "Leeds")
         tab.click(BUTTON)
         tab.until("!document.querySelector('#choose').hidden")
@@ -335,6 +337,7 @@ class Ticks(OnBoard):
         tab = self.open_board(person(), look=False)
         self.assertIn("Himalayas and Jobicy only have remote jobs, and you asked for on site.", tab.js("document.querySelector('#left').textContent"))
         self.to(tab, "setup")
+        tab.click("#all-steps")
         for act, line, words in ((lambda: tab.click("[name='place.ways'][value='remote']"), "Job sites that suit your answers", "NHS Jobs, Teaching Vacancies, Himalayas, Jobicy, Arbeitnow, Reed and Adzuna."),
                                  (lambda: tab.choose("#industry", "Teaching"), "Whose jobs it reads", "you ticked, Teaching Vacancies, Himalayas, Jobicy and Arbeitnow"),
                                  (lambda: tab.choose("#country", "Kenya"), "Job sites that suit your answers", "Himalayas and Jobicy. You tick them on the Job board.")):
@@ -984,7 +987,7 @@ class Long(OnBoard):
                 named.setdefault(role, []).append(name)
         self.assertEqual({role for role, names in named.items() if "" in names}, set())
         self.assertLessEqual({"Where it looks", "Who is hiring"}, set(named["complementary"]))
-        self.assertIn("Open jobs in your field, whoever posted them.", named["heading"])
+        self.assertIn("Job board", named["heading"])
         self.assertTrue(named["checkbox"][0].startswith("NHS Jobs"))
         buttons = [name for name in named["button"] if name.startswith(tuple(f"{words}: " for words in form.DECISIONS.values()))]
         self.assertEqual((len(buttons), len(set(buttons))), (21, 21), "no two buttons sound the same")
@@ -1123,6 +1126,7 @@ class TodayWithSites(OnBoard):
 
     def test_it_says_whom_it_asks_and_where_each_job_was_found(self):
         tab = self.open_today(person("omar", mind="both", employers=fake_boards.ALL))
+        tab.click(".how-list summary")
         self.assertIn("One press asks the employers you follow and the job sites you ticked. What fits best comes first", tab.text("[data-view=today] .lead"))
         words = tab.text("#list")
         self.assertIn("Found on the employer's own job page.", words)
@@ -1148,6 +1152,7 @@ class TodayWithSites(OnBoard):
 
     def test_for_somebody_who_names_the_employers_it_is_as_before(self):
         tab = self.open_today(person(mind="both", employers=fake_boards.ALL), press=False)
+        tab.click(".how-list summary")
         self.assertIn("job sites you ticked", tab.text("[data-view=today] .lead"))
         profile.save(profile.load(answers("sam", employers=fake_boards.ALL)), self.file)
         tab.click("#read")

@@ -301,13 +301,20 @@ class Memory:
             seen["mark"], there = "" if for_a_reader else self.rules.mark, self.rules.all(me, not for_a_reader)
         except profile.BadAnswer as problem:
             return seen | {"notes": [f"{problem} None of your own rules counts until that is fixed."]}
+        if not for_a_reader:
+            seen["distance"] = rules.distance_summary(me, there)
         for n, rule in enumerate(there):
             if for_a_reader and rules.about_pay(rule.words, rule.meaning):
                 seen["notes"].append(f"Rule {n + 1} is about pay, so its words are left out here. It is in {self.rules.files[False].name}, and the person should move "
                                      f"it to {self.rules.files[True].name}.")
                 continue
+            state = rules.state(rule)
+            if not for_a_reader and rule.meaning.says == rules.NAMES_MONEY:
+                state = "Private and inactive. This wording may refer to pay, so it stays on your computer and is never sent to a reader."
+                if re.search(r"\bvisas?\b", rule.words, re.I):
+                    state += " For visa sponsorship, use the work permit question in Set up. Check who covers the fee yourself."
             seen["follows" if rule.meaning.takes else "kept"].append({
-                "n": n, "words": rule.words, "on": rule.on, "state": rules.state(rule), "fixed": False,
+                "n": n, "words": rule.words, "on": rule.on, "state": state, "fixed": False,
                 "came": rule.came or "You wrote it in the file yourself."})
             if not rule.private and rules.about_pay(rule.words, rule.meaning):
                 seen["notes"].append(f"This rule is about pay and is in {self.rules.files[False].name}, which Claude may read in Claude Code. "

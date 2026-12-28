@@ -6,7 +6,7 @@ Set up starts with the question if you have employers in mind. If you name them,
 
 ## Employers you name
 
-An employer you name has to have its job page on Greenhouse, Lever, Ashby or Workable. Those are four services that employers use to show their open jobs. To find out, open a job on the employer's own site and press Apply. When the address then has one of the four names in it, paste it into part 6 of Set up. The desk asks that service right away how many open jobs there are.
+Job Desk can read employer pages on Greenhouse, Lever, Ashby and Workable. To add an employer, find its public job page and paste the address under **Sources & AI** in Set up. The desk asks the service how many jobs are open.
 
 **Starter packs.** Part 6 offers a few employers for your field in the United States, the United Kingdom and Egypt, 58 of them in all. Each one had at least one open job in that field and country on 23 December 2026. That is the only reason it is in the list, so don't read it as advice. The desk has no tie to these employers. You add a pack with one press and can take anybody out again.
 

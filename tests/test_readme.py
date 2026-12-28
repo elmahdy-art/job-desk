@@ -29,7 +29,7 @@ PLAIN = {name: " ".join(words.split()) for name, words in TEXTS.items()}
 CREDITS = (ROOT / "CREDITS.txt").read_text(encoding="utf-8")
 MOST_WORDS, MOST_IN_A_PART = 1300, 90
 IN_ORDER = ["Try it as an invented person", "Start it for yourself", "What it does", "An AI can read for you", "What leaves your computer", "In Claude Code or Codex", "What was tested and what was not",
-            "The rules it keeps", "Credits"]
+            "The rules it keeps", "My role", "Credits and license"]
 PICTURE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
 # What a computer writes about its owner: a folder with a name in it, and an address for mail.
 OF_SOMEBODY = re.compile(r"[A-Za-z]:[\\/]+Users[\\/]+\w|(?<![\w.])/(?:home|Users)/\w+/|\b[\w.+-]+@[\w-]+\.(?:com|org|net|art|io)\b")
@@ -123,6 +123,10 @@ class Readme(unittest.TestCase):
 
     def test_somebody_who_only_looks_finds_the_demo_first(self):
         text = TEXTS[README]
+        self.assertEqual(PICTURE.findall(text)[0][1], "docs/saying-no.png")
+        self.on(README, "Mohamed Elmahdy", "Claude Code", "Codex", "MIT License", "https://elmahdy.art", "three other jobs")
+        self.assertIn("MIT License", (ROOT / "LICENSE").read_text(encoding="utf-8"))
+        self.assertTrue((ROOT / "examples" / "grace.html").is_file())
         demo = text.index("python tests/demo_page.py grace")
         self.assertLess(demo, text.index("python open_desk.py"))
         self.assertLess(demo, 1000, "before a visitor has to scroll")

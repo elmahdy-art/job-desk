@@ -153,9 +153,10 @@ def _name(name: str, me: dict) -> Meaning | None:
                    "is not caught.") if _same(name) else None
 
 
+FAR = r"Skip jobs more than (\d+(?:\.\d+)?) (miles?|km) from (.+) in a straight line, unless they are remote"
 SENTENCES = {   # the words between the brackets are what the desk goes by
     r'Skip jobs with the words "(.+)" in the title': _title,
-    r"Skip jobs more than (\d+(?:\.\d+)?) (miles?|km) from (.+) in a straight line, unless they are remote": _far,
+    FAR: _far,
     r"Skip jobs that pay (.+) or less": _pay,
     r'Don\'t show jobs from the employer "(.+)"': _name,
     r"Don't show jobs from (.+) \((\S+)\)": _employer,
@@ -185,6 +186,38 @@ def understand(words: str, me: dict, from_pay: bool = False) -> Meaning:
         if found and (meaning := means(*found.groups(), me)):
             return meaning
     return Meaning("", None, NAMES_MONEY if from_pay or names_money(words) else ON_THE_PAGE if shape.somebody_reads(me) else FOR_A_READER)
+
+
+def distance_summary(me: dict, saved: list[Rule]) -> str:
+    """Describe the narrowest active radius for this home. Do not combine unrelated towns."""
+    place = me["place"]
+    if not set(place["ways"]) - {"remote"}:
+        return ""
+    home, _ = shape.home_of(place)
+    if not home:
+        return ""
+    def limit(number: str, unit: str) -> tuple[float, str]:
+        value = float(number)
+        km = unit.lower() == "km"
+        label = "km" if km else "mile" if value == 1 else "miles"
+        return (value if km else value * 1.609344, f"{number} {label}")
+
+    setup = limit(*place["distance"].split())
+    extra = []
+    for rule in saved:
+        if not (rule.on and rule.meaning.kind == "far" and rule.meaning.takes):
+            continue
+        found = re.fullmatch(FAR + r"\.?", _straight(rule.words), re.I)
+        if found and shape.home_of({"city": found[3], "country": place["country"]})[0] == home:
+            extra.append(limit(found[1], found[2]))
+    if not extra:
+        return ""
+    limits = sorted([setup, *extra], key=lambda pair: pair[0])
+    current = limits[0][1]
+    text = f"Current limit from {place['city']} is {current}. Set up alone allows {setup[1]}. The shortest active distance applies to local jobs."
+    if limits[0][0] < min(limits[1][0], setup[0]):
+        text += f" Pause the shortest rule to return to {limits[1][1]}."
+    return text
 
 
 # ---------------------------------------------------------------- what was wrong with it?

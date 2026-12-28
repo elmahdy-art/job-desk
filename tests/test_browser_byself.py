@@ -234,6 +234,8 @@ class ComesBack(ByItself):
         self.pick(tab, "board", "every day")
         self.told(tab, "board", "The desk looks by itself")
         self.to(tab, "setup")
+        if not tab.js("document.querySelector('#city').checkVisibility()"):
+            tab.click("#steps button:nth-child(2)")
         tab.write("#city", "Salf")
         self.to(tab, "board")
         self.four.sites.jobs["nhs"].append(fake.nhs("Staff Nurse", "Heronsgate Hospital", days=0))

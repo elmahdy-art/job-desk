@@ -411,6 +411,9 @@ class Loop(test_page.Served):
             out = sum(int(some["name"].rpartition(": ")[2]) for some in page["out"])
             self.assertEqual(out + 1, 29, "one was refused by hand, and nothing disappeared without a word")
             self.assertEqual(page["elsewhere"], "1 open job is left out here, because you said no to one.")
+            self.assertEqual([v["title"] for v in page["revisit"]], ["Publication Designer"])
+            self.assertEqual(page["revisit"][0]["state"], "Not for me")
+            self.assertNotIn("notes", page["revisit"][0])
             self.assertEqual(page["empty"], "There is nothing new for you. You decided on some of the jobs that fit, and your rules take the others away. "
                                             "Below you see which.")
         (self.home / "tracker.csv").unlink()

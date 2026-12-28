@@ -9,6 +9,14 @@ function make(tag, set = {}, ...inside) {
 }
 const form = $('#form'), side = $('#side'), lists = $$('.f:has(.chips)', form);
 let key = $('meta[name=desk-key]').content;
+const demo = document.body.classList.contains('demo');
+const demoPrice = 'Demo cost $0. Any prices or plan usage below are examples.';
+function costCopy(text) {
+  if (!demo || !text) return text;
+  return text.replaceAll('You pay for that', 'Estimated cost in a real search')
+    .replaceAll('that counts toward your', 'in a real search that would count toward your')
+    .replaceAll('You pay nothing on top', 'In a real search you pay nothing on top');
+}
 let choices;            // what the form offers
 let mark = '';          // which version of the file this page last saw
 let kept = '';          // the answers as they were opened or saved, to know what changed since
@@ -21,7 +29,9 @@ async function ask(what, body = {}) {
   let reply = await send();
   if (reply.status === 403) {   // the desk was started again since this page opened, and has a new key
     const page = await (await fetch('/')).text();
-    key = $('meta[name=desk-key]', new DOMParser().parseFromString(page, 'text/html')).content;
+    const next = new DOMParser().parseFromString(page, 'text/html');
+    if (demo !== next.body.classList.contains('demo')) throw new Error('The desk changed between demo and real use. Reload before continuing.');
+    key = $('meta[name=desk-key]', next).content;
     reply = await send();
   }
   if (!reply.ok) throw new Error(await reply.text());
@@ -100,6 +110,41 @@ function build() {
   $('#model').setAttribute('aria-describedby', `${$('#model').getAttribute('aria-describedby')} takes`);
 }
 
+// Keep a single form, even in guided mode. Moving between steps never saves or clears a field.
+const steps = $$('#steps button'), sections = $$(':scope > .sec', form);
+let currentStep = 0, expanded = false;
+function stepTo(n, showAll = false, move = true) {
+  currentStep = n;
+  expanded = showAll;
+  sections.forEach((section, i) => { section.hidden = !expanded && Math.floor(i / 2) !== n; });
+  steps.forEach((button, i) => {
+    if (!expanded && n === i) button.setAttribute('aria-current', 'step');
+    else button.removeAttribute('aria-current');
+  });
+  $('#step-count').textContent = expanded ? 'All questions' : 'Step ' + (n + 1) + ' of ' + steps.length;
+  $('#all-steps').textContent = expanded ? 'Step by step' : 'Show all';
+  $('#step-move').hidden = expanded;
+  $('#previous-step').hidden = n === 0;
+  $('#next-step').hidden = n === steps.length - 1;
+  if (n < steps.length - 1) $('#next-step').textContent = 'Next · ' + steps[n + 1].textContent;
+  if (move) {
+    (expanded ? $('#all-steps') : steps[n]).focus({ preventScroll: true });
+    $('.guide').scrollIntoView({ block: 'start' });
+  }
+}
+steps.forEach((step, i) => { step.onclick = () => stepTo(i); });
+$('#all-steps').onclick = () => stepTo(currentStep, !expanded);
+$('#previous-step').onclick = () => stepTo(Math.max(0, currentStep - 1));
+$('#next-step').onclick = () => stepTo(Math.min(steps.length - 1, currentStep + 1));
+stepTo(0, false, false);
+function showField(input) {
+  if (!input) return;
+  const i = sections.findIndex(section => section.contains(input));
+  if (i >= 0 && sections[i].hidden) stepTo(Math.floor(i / 2), false, false);
+  if (input.closest('details')) input.closest('details').open = true;
+  input.focus();
+}
+
 // An answer that is not on a list, because it was typed into the file by hand, is added to it and not lost.
 function pick(select, value) {
   if (![...select.options].some(o => o.value === value)) select.append(new Option(value, value));
@@ -152,7 +197,7 @@ function arrange(me, problems = {}) {
   for (const [where, readers] of Object.entries(choices.only_for)) {
     $(`[data-f="${where}"]`).hidden = !readers.includes(form.elements['reader.model'].value) && !problems[where];
   }
-  $('#takes').textContent = choices.takes[form.elements['reader.model'].value] ?? '';
+  $('#takes').textContent = demo ? demoPrice : choices.takes[form.elements['reader.model'].value] ?? '';
   for (const [where, words] of Object.entries(choices.hints_with_an_ai)) $(`[data-hint="${where}"]`, form).textContent = words[form.elements['reader.model'].value] ?? choices.hints[where];
   for (const other of form.elements['place.also']) other.parentElement.hidden = other.value === home;
   for (const field of $$('input[type=text][name]', form)) {   // an empty field shows the answer the desk uses for it
@@ -427,10 +472,21 @@ function at_work(id, level, send, ended) {
     last = got ?? {};
     it.reads = Boolean(last.reads);
     box.hidden = !last.title;
+    if (id === 'reading') {
+      const drawer = $('#review-jobs');
+      drawer.hidden = box.hidden;
+      if (!last.title) drawer.open = false;
+      const count = last.count || 0;
+      const ready = count ? ' · ' + count + (count === 1 ? ' posting' : ' postings') : '';
+      $('summary', drawer).textContent = it.reads ? 'Reading postings · View progress or stop' :
+        last.lacks ? 'AI review unavailable · See why' :
+        'AI review' + ready + (demo ? ' · Demo costs $0' : ' · See details and cost');
+      if (it.reads || last.problem || last.orders?.length) drawer.open = true;
+    }
     if (!last.title) return;
     const { title, about: words, lacks, problem, press: start, stop, ending, far: how_far, share: done, result: came, orders = [] } = last;
     head.textContent = title;
-    put(about, ...lines(words));
+    put(about, ...lines([demo && demoPrice, ...words.map(costCopy)]));
     put(amiss, ...lines([problem, lacks, ...orders]));
     put(far, ...how_far ? [how_far] : []);
     share.hidden = done === null;
@@ -508,6 +564,7 @@ function opened(got) {
   fill({ ...got.answers, search: { mind: got.mind } });
   show_packs(got.packs);
   trying.show(got.try);
+  if (trying.reads && !expanded) stepTo(steps.length - 1, false, false);
   tell({});
   panel(got);
   $('#latest').hidden = true;
@@ -516,7 +573,7 @@ function opened(got) {
   words = got.words;
   kept = JSON.stringify(answers());
   say(words);
-  if (was_broken) $('#name').focus();
+  if (was_broken) showField($('#name'));
 }
 
 let queue = Promise.resolve();
@@ -527,7 +584,7 @@ async function save_now(last = mark) {
     while (looking) await asked;   // an address or a starter pack that is still being asked for
     if ($('#employer').value.trim()) await follow();   // and an address that was typed counts too
     if (bad_address) {
-      calm(() => { say('Nothing is saved yet. One answer needs another look.'); $('#employer').focus(); });
+      calm(() => { say('Nothing is saved yet. One answer needs another look.'); showField($('#employer')); });
       return;
     }
     if (country_changed) await look(true);
@@ -544,7 +601,7 @@ function saved(got, sent) {
     const all = Object.entries(got.problems), homeless = all.find(([where]) => !$(`[data-f="${where}"]`, form));
     const many = all.length > 1 ? `${all.length} answers need another look.` : 'One answer needs another look.';
     say(`Nothing is saved yet. ${homeless ? homeless[1] : many}`);
-    $('[aria-invalid=true]', form)?.focus();
+    showField($('[aria-invalid=true]', form));
   } else if (got.changed) {   // the focus and the button stay where they are, so pressing twice can't write over it unread
     say(got.words, true);
     $('#over').onclick = () => save(got.changed);
@@ -731,19 +788,31 @@ function show_day(got, what = '') {
   }
   $('#lead').textContent = got.lead || lead;
   remake(TODAY, () => [...[...waiting, ...got.notes].map(one => line('note', one)),
-    ...got.empty ? [line('empty', got.empty), way(got.way)] : [got.done, got.nobody].filter(Boolean).map((one, n) =>
-      line(got.done && !n ? 'empty' : 'nobody', one)),
+    ...got.empty ? [line('empty', got.empty), way(got.way)] : got.done ? [line('empty', got.done)] : [],
     ...got.lists.map(({ name, jobs }) => make('section', { className: 'sec' }, make('h2', { textContent: name }),
       jobs.length ? make('ol', { className: 'jobs' }, ...jobs.map(one => job(one, TODAY))) : line('hint', 'Nothing here today.'))),
     ...got.over ? [folded(got.over, 'over', 'over', 'jobs', one => job(one, TODAY))] : [],
     ...got.board.length ? [make('p', { className: 'elsewhere' }, ...got.board.map(({ words, to }) => to ? make('a', { href: to, textContent: words }) : words))] : [],
+    ...got.nobody && !got.empty ? [line('nobody', got.nobody)] : [],
     ...got.elsewhere ? [line('elsewhere', got.elsewhere)] : [],
+    ...got.revisit?.length ? [earlierJobs(got.revisit)] : [],
     ...ruled_out(got.out)]);
   $('#sources').replaceChildren(...[...got.employers, ...got.sites].map(one => make('li', {}, link(one.address ?? one.url, one.name),
     make('span', { className: 'count', textContent: one.words }))));
   $('#questions').replaceChildren(...got.check.map(one => make('li', { textContent: one })));
   $('#yours').hidden = !got.check.length || Boolean(got.empty);
   $('#beside').hidden = !$('#sources').children.length;
+}
+
+function earlierJobs(items) {
+  const box = make('details', { className: 'previous-jobs' }, make('summary', { textContent: 'Review postings linked to earlier decisions' }),
+    line('hint', 'An employer may reuse a title for a new opening. Compare the current posting with your earlier decision. Reviewing it leaves your tracker unchanged.'),
+    make('ul', {}, ...items.map(item => make('li', {},
+      link(item.url, title_at(item.title, item.employer)), line('hint', [item.place, item.pay, item.state].filter(Boolean).join(' · ')),
+      ...item.site ? [its_site(item.site, item.title)] : []))),
+    make('a', { href: '#tracker', textContent: 'Review decisions in Tracker' }));
+  box.dataset.key = 'earlier';
+  return box;
 }
 
 // The list is made again. What somebody opened in it stays open, also when it was away in between. The keyboard keeps its place or stays with the same job, and that place stays where it is on
@@ -791,7 +860,7 @@ function job({ key: name, title, url, employer, why, lines: said, posted, new: f
     else if (may_ask && reasons.length) one.append(wrong?.key === name && wrong.place === place ? wrong.box : press('open', WHY, 'link', `${WHY} ${which}`));
     return one;
   }
-  const who = make('p', { className: 'who', textContent: employer, dir: 'auto' }), facts = make('p', { textContent: said.join(' '), dir: 'auto' });
+  const who = make('p', { className: 'who', textContent: employer, dir: 'auto' }), facts = make('p', { className: 'facts', textContent: said.join(' '), dir: 'auto' });
   const from = pieces => pieces.map((piece, n) => {
     if (!piece.url) return piece.words;
     const its_page = its_site(piece, which);
@@ -1215,7 +1284,7 @@ function scout_parts({ press: words, hint, line: missing, ask: asks, runs, about
   }
   return [
     ...missing.length ? [make('p', { className: 'hint' }, ...missing.map(({ words: said, to }) => to ? make('a', { href: to, textContent: said }) : said))] : [],
-    ...words && yes_or_no ? [make('div', { className: 'asks', tabIndex: -1 }, ...asks.lines.map(one => line('', one)), acts(['yes', asks.yes, 'btn'], ['no', asks.no, 'btn quiet']))]
+    ...words && yes_or_no ? [make('div', { className: 'asks', tabIndex: -1 }, ...demo ? [line('hint', demoPrice)] : [], ...asks.lines.map(one => line('', costCopy(one))), acts(['yes', asks.yes, 'btn'], ['no', asks.no, 'btn quiet']))]
       : words ? [acts(['open', words, 'btn quiet']), line('hint', hint)] : [],
     ...problem ? [line('stopped', problem)] : [],
     ...found ? scout_found(found) : []];
@@ -1350,7 +1419,7 @@ function show_itself(place, got) {
   $('.reads', box).hidden = !reads;
   if (reads) {
     put($('.reads span', box), reads.name);
-    put($('.reads .hint', box), reads.says);
+    put($('.reads .hint', box), demo ? 'Demo only. No real task is scheduled and readings cost $0.' : reads.says);
     if (!wish && document.activeElement !== place.read) place.read.value = reads.value;
   }
   $('.how', box).replaceChildren(got.went, ...got.way ? [got.went && ' ', make('a', { href: got.way.to, textContent: got.way.words })] : []);
@@ -1603,7 +1672,8 @@ function show_page() {
   const part = (name, rules, empty = '') => [make('h3', { textContent: name }), rules.length ? make('ul', { className: 'rules' }, ...rules.map(rule)) : line('hint', empty)];
   const inside = {
     about: () => [...hits(got.lines), ...got.yours.length ? [make('h3', { textContent: 'What you wrote there yourself' }), ...hits(got.yours)] : []],
-    rules: () => [make('ul', { className: 'rules' }, ...got.follows.map(rule)), ...got.kept.length ? part('Kept, and not followed now', got.kept) : []],
+    rules: () => [...got.distance ? [line('limit', got.distance)] : [],
+      make('ul', { className: 'rules' }, ...got.follows.map(rule)), ...got.kept.length ? part('Kept, and not followed now', got.kept) : []],
     employers: () => got.list.map(employer),
     log: () => hits(got.lines),
   };

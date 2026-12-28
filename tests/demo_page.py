@@ -252,7 +252,8 @@ def main() -> int:
                 look_by_itself(Path(home), played.sites.jobs)
             elif args.who:
                 look_once(Path(home))
-            return open_desk.main(["--no-browser", "--port", str(args.port)])
+            with mock.patch.object(open_desk.server.Desk, "demo", True):
+                return open_desk.main(["--no-browser", "--port", str(args.port)])
 
 
 if __name__ == "__main__":

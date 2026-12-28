@@ -34,13 +34,17 @@ class InBrowser(test_page.Served):
         cls.browser = chrome.Browser()
         cls.addClassCleanup(cls.browser.close)
 
-    def visit(self, raw: dict | None = None, width: int = 1280, height: int = 900) -> chrome.Tab:
+    def visit(self, raw: dict | None = None, width: int = 1280, height: int = 900, guided: bool = False) -> chrome.Tab:
         """The page, as if this person had saved these answers before."""
         if raw is not None:
             profile.save(profile.load(raw), self.file)
         tab = self.browser.tab(width, height)
         tab.go(self.desk.url)
         tab.until(READY)
+        # Legacy full form checks exercise all fields. The guided flow has its own tests.
+        if not guided and tab.js("document.querySelector('#all-steps')?.checkVisibility()"):
+            tab.click("#all-steps")
+            tab.js("document.querySelector('.top a').focus(); window.scrollTo(0,0)")
         return tab
 
     def panel(self, tab: chrome.Tab) -> dict:
@@ -1464,7 +1468,7 @@ class OnTracker(InBrowser):
             if role in ("button", "link", "heading", "combobox", "textbox", "Date", "DisclosureTriangle"):
                 named.setdefault(role, []).append(name)
         self.assertEqual({role for role, names in named.items() if "" in names}, set())
-        self.assertLessEqual({"What needs you", "Where every job stands."}, set(named["heading"]))
+        self.assertLessEqual({"What needs you", "Application tracker"}, set(named["heading"]))
         self.assertIn("Move or change Cook at Thornwick Foods", named["DisclosureTriangle"])
         self.assertEqual(named["combobox"], ["Where it stands"] * 3)
 
