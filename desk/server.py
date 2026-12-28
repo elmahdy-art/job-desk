@@ -6,7 +6,7 @@
     POST /save   checks the answers and writes profile.json
     POST /employer   asks one employer's job service who it is and how many open jobs it has
     POST /pack       the same for every employer in a starter pack that is not on the list yet
-    POST /far        how many of the employers that are being asked right now are done
+    POST /far        how many of the employers and the job sites that are being asked right now are done
     POST /today      the list the saved answers make of the last reading. Nobody is asked
     POST /read       asks every employer in the saved answers, and then the same as /today
     POST /decide     a press on a job on Today: it goes to the tracker, or away, or back
@@ -24,12 +24,50 @@
     POST /note       adds a line of the person's own to the page of an employer
     POST /restore    takes the last change of the memory back
     POST /find       every line in the memory and the tracker with these words
+    POST /board      the jobs of the job sites, sorted by the saved answers. Nobody is asked
+    POST /search     asks every job site that is ticked, and then the same as /board
+    POST /tick       ticks a job site or takes the tick away
+    POST /name       adds a name that is close to one of the titles to the titles, or takes that back
+    POST /when       how often and at what time the desk looks by itself: puts that into the scheduler of the computer, or takes it out again
+    POST /task       asks that scheduler if everything is the way it should be there, and sets it right after a press
+    POST /try        Try your AI: what a press on it does, how far it is and how it went. "start" lets the AI read the 27 invented postings, "stop" ends that
+    POST /scout      Find more employers for me: "start" is the person's yes to one search of their AI, and to the words that stand there. "stop" ends it
+    POST /follow     follows an employer that the scout has found and the desk has asked, or takes that back
+    POST /reading    the same for the real postings on Today. "start" is the person's yes to the number of postings and to the AI that go along with it
+
+What leaves the computer: to a job service the employers the person follows, and to a job site that is ticked the titles, the names close to them,
+the town, the distance and the countries. Three of the sites also get the key the person has for them, and one of those, USAJOBS, the person's mail
+address. Both come out of the file .env and never go to the page, see keys.py. Somebody who names the employers has no such site, and then /read and
+/search ask none. A look by itself sends the same and to nobody else.
+
+Somebody can also pick an AI in Set up. Then real postings go to it, and with them the questions about them, the person's own words for the work and their rules in their own
+words, but for the ones about pay. Nothing else about the person goes along, see toread.py, and nothing goes there without their yes to a number: a press on Today, "Read without
+asking" in Set up, which counts after a press on a button that asks for jobs, or the number under "Look for me", which is for a look by itself alone. The first lines of a
+posting, which are all that some job sites send, never go there. After a press under "Try your AI" the 27 invented postings in samples go to the same AI, with the
+questions of three invented people about them, and none of the person's answers. A key for that AI comes out of .env too, goes only to its own address and never to
+the page, see ai.py. For somebody who picked nobody, no AI gets anything.
+
+And somebody can press "Find more employers for me" on the Job board. Then their AI gets the field, the titles, and the town or the countries for work from home, once for each
+yes, and it searches the web with them. It has no other tool for that, and nothing else about the person goes along, see scout.py. The desk then asks the job services about the
+employers the AI has named, once each. It never asks any other address that comes from an AI. It only shows it as a link.
 
 What it writes, all in the person's own folder: profile.json with the answers, last_reading.json with what the job pages said
-last, tracker.csv with the jobs the person decided on, plain pages under memory (about.md, rules.md, log.md and one for each of
-the employers), a rule about pay in pay_rules.md, and one page for each day it reads under reports. Nothing else, and nowhere
-else. Only Python asks those services, never the page. When Claude reads for the person in Claude Code, claude.py uses the same
-files and keeps two more.
+last, last_look.json with what the job sites sent last, look_for_me.json with how the last look by itself went, your_ai.json with how an AI did under "Try your
+AI" (which one, the day and the numbers, and no word of an answer), claude_reading.json with the postings an AI can read, what it said about them and how many the
+person said yes to today (only for somebody who picked one), found_employers.json with what an AI found the last time somebody pressed "Find more employers for me",
+spending.json with what was spent today on an AI that is paid for by use, tracker.csv with
+the jobs the person decided on, plain pages under memory (about.md, rules.md, log.md and one for each of the employers), a rule about pay in pay_rules.md, and
+one page for each day it reads under reports. Outside that folder there is one more thing, for somebody who picked a time under "Look for me": a task in the scheduler of Windows, or a
+launch agent on a Mac. It holds which program to start and which folders, and it is gone after "Never". On a Mac and on Linux there are also a few files with
+two numbers each in the computer's folder for temporary files, see turns.py. While Claude Code or Codex answers a question, there is a folder for it in that
+same place, and it is gone afterwards. Only Python asks those services, sites and AIs, never the page. When Claude reads for the
+person in Claude Code, claude.py uses the same files and keeps two more: private_list.md, and from_claude.json for a moment. In Codex it is the same without the last one,
+see tools.py.
+
+Which programs it starts: schtasks.exe on Windows or launchctl on a Mac, to put that task there, to ask about it and to take it away, see timers.py. It starts
+them only for somebody who picked a time. The scheduler then starts look_for_me.py. And claude or codex, for somebody who picked the one or the other, when it reads postings
+or looks for employers as said above, see programs.py. That one gets no key and none of the person's files, and it ends with its question, with Stop and with the desk.
+No other program is ever started from here.
 
 Any website open in the same browser can send requests to this computer. So a request counts only when it names this
 computer as its host, comes from the page itself and brings the key. No website can read the key, because a browser does
@@ -39,12 +77,12 @@ import os
 import secrets
 import sys
 import threading
-import traceback
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from socketserver import TCPServer
 
-from . import ROOT, boards, day, form, handed, memory, packs, profile, rules, shape, tracker
+from . import ROOT, board, boards, byself, close, day, form, handed, memory, packs, postings, profile, rounds, rules, scout, shape, sites, timers, toread, tracker, tryout, turns
 from .profile import mark
 
 PORT = 5627           # JOBS on a phone keypad
@@ -70,18 +108,29 @@ HEADERS = {
 
 
 def following(me: dict) -> list[boards.Board]:
+    """Every employer on the list in Set up. Whose pages are read is shape.named()."""
     return [boards.find(address) for address in me["employers"]]
 
 
+def asked(me: dict) -> list[boards.Board]:
+    return [boards.find(address) for address in shape.named(me)]
+
+
 class Folder:
-    """Everything a desk can do with the files in one person's folder. The page and Claude Code both go through this."""
+    """Everything a desk can do with the files in one person's folder. The page and both chats go through this."""
 
     def __init__(self, home: Path):
         self.file, self.one_at_a_time = Path(home) / "profile.json", profile.alone(home)
-        self.reading, self.asking, self.readings = day.Reading(home), threading.Lock(), 0
+        self.reading, self.looking = day.Reading(home), board.Looking(home)
+        self.asking = turns.shared(f"in the folder {turns.of(home)}")   # every program that works in it. Its numbers count the readings and the looks
+        self.itself, self.asked_now = byself.Itself(home), False
+        self.added = []   # the close names that became titles on the Job board. They can be taken back there until the desk is closed
         self.memory = memory.Memory(home)
         self.tracker = tracker.Tracker(home, self.memory.told)
-        self.handed, self.whole_list = handed.Handed(home), Path(home) / "private_list.md"   # only Claude Code writes these two
+        self.handed, self.whole_list = handed.Handed(home), Path(home) / "private_list.md"   # only a chat writes the second one
+        self.to_read = toread.ToRead(self)
+        self.trying, self.postings, self.scout = tryout.Tryout(home), postings.Postings(self), scout.Scout(self)
+        self.followed = {}   # the employers of the scout that were followed on the Job board, and whether Set up says since then that there are some in mind
 
     @staticmethod
     def named(file: Path) -> str:
@@ -102,9 +151,12 @@ class Folder:
             return b"", {}, [str(problem)]
 
     def seen(self, me: dict) -> dict:
-        """The panel beside the form, the finished answers, the employers by name, the starter packs, and the file it would all make."""
-        return {"lines": list(shape.summary(me).items()), "answers": me, "text": profile.written(me),
-                "employers": self.reading.about(following(me)), "packs": packs.offers(me)}
+        """The panel beside the form, the finished answers, the employers by name, the starter packs, the file it would all make, and what "Try your AI" does."""
+        lines = shape.summary(me)
+        if shape.ITSELF in lines and self.itself.checked["wrong"]:   # or the panel would promise something that does not happen
+            lines[shape.ITSELF] += f" {self.itself.checked['wrong']}"
+        return {"lines": list(lines.items()), "answers": me, "mind": shape.mind(me), "text": profile.written(me),
+                "employers": self.reading.about(following(me)), "packs": packs.offers(me), "try": self.trying.block(me["reader"])}
 
     def open(self) -> dict:
         """What the form starts with. A file the desk can't use is explained, and left alone."""
@@ -122,7 +174,22 @@ class Folder:
             part, name = where.split(".")
             answers[part][name] = value
         me, problems = profile.check(answers)
-        return {"put": put, "problems": problems} if problems else {"put": put, **self.seen(me)}
+        if problems:
+            return {"put": put, "problems": problems}
+        return {"put": put, **self.seen(self._with_ticks(me, answers, self.on_disk()[1]))}   # the panel must not show another setup than a save makes
+
+    @staticmethod
+    def _with_ticks(me: dict, answers: dict, there: dict) -> dict:
+        """These answers with what the form does not know. The ticks are made on the Job board, and a chat does not send the first question either.
+        Whoever saves without them does not mean to lose them, so they come from the file that is `there`. When the desk looks by itself always does, because
+        the computer has to hear of a change there too, see switch()."""
+        me = {part: one for part, one in me.items() if part != "by_itself"}
+        me |= {"by_itself": there["by_itself"]} if "by_itself" in there else {}
+        kept, given = there.get("search", {}), answers.get("search") or {}
+        if given.get("sites") is not None or not kept:
+            return me
+        ticks = {"sites": kept["sites"]} if "sites" in kept else {}
+        return me | {"search": {"mind": me["search"]["mind"]} | ticks if given else kept}
 
     def save(self, answers: dict, last: str) -> dict:
         """Writes the answers down, unless one can't be used, or the file is not the one the page last saw. `last` is the
@@ -135,6 +202,7 @@ class Folder:
             if broken:
                 return {"refused": f"Nothing is saved, because the desk can't use what is in {self.name} now, and it does not "
                                    f"write over it. {broken[0]} Fix that file or move it away, then press the button again."}
+            me = self._with_ticks(me, answers, there)
             if saved is not None and mark(saved) != last and there != me:
                 return {"changed": mark(saved), "words": f"Nothing is saved yet, because {self.name} was changed by something "
                                                          "else after this page opened."}
@@ -144,13 +212,29 @@ class Folder:
                 return {"refused": f"Nothing is saved, because {self.name} can't be written "
                                    f"({(problem.strerror or 'no reason given').lower()})."}
         missing = "" if me["work"]["titles"] else " Add a job title when you can. Without one, no job fits."
-        missing += "" if me["employers"] else " Add an employer when you can. Without one, Today stays empty."
+        missing += "" if shape.named(me) or sites.ticked(me) else " Add an employer when you can. Without one, Today stays empty." if shape.mind(me) == "yes" else (
+            f" {sites.none(me, ' on the Job board')}, so Today stays empty.")
         self.reading.keep(following(me))
+        if not shape.somebody_reads(me):
+            self.handed.forget()
         trouble = self.memory.write_about(me, self.names(me))
         return {"mark": mark(saved), "words": f"Saved in {self.name}.{missing}{trouble and f' {trouble}'}", **self.seen(me)}
 
+    def try_ai(self, do: str, given) -> dict:
+        """ "Try your AI", with the answers about the reader as they stand in the form. They don't have to be saved for it, and nothing here saves them."""
+        given = given if isinstance(given, dict) else {}
+        me, problems = profile.check({"reader": given})
+        if do == "stop":
+            self.trying.stop()
+        if problems:
+            return self.trying.block(profile.load({})["reader"], next(iter(problems.values())))
+        if do == "start" and given.get("model"):   # nobody is asked by default
+            return self.trying.start(me["reader"])
+        return self.trying.block(me["reader"])
+
     def names(self, me: dict) -> list[str]:
-        return [one["name"] for one in self.reading.about(following(me))]
+        """The employers whose job pages are read, for the memory."""
+        return [one["name"] for one in self.reading.about(asked(me))]
 
     def employer(self, typed: str) -> dict:
         """Who is at this address, and how many open jobs there are. An employer that does not answer now can still be
@@ -201,49 +285,401 @@ class Folder:
         rules about pay, so it is the same for two people who only differ in those. The report of the day is made from it too."""
         me = shape.for_a_reader(me)
         (known, lost), (agreed, idle) = self._decided(), self._agreed(me, about_pay_too=False)
-        jobs = self.reading.sort(me, known, agreed, self.handed.read(me))
+        jobs = self.sort(me, known, agreed)
         page = self.reading.today(me, saved, jobs=jobs)
         page["notes"] += [*lost, *idle]
         return jobs, page
 
-    def today(self, read: bool = False, whole: dict | None = None) -> dict:
-        """The page called Today. It goes by the saved answers, also when the form has newer ones. `whole` gets the postings with their
-        texts, see Reading.ask()."""
+    def jobs_for_a_reader(self, me: dict) -> dict:
+        """The same list without the words. What there is to read comes from this one, see toread.py."""
+        me = shape.for_a_reader(me)
+        return self.sort(me, self._decided()[0], self._agreed(me, about_pay_too=False)[0])
+
+    def sort(self, me: dict, known, agreed) -> dict:
+        """The last reading and the last look together, with what was read of the postings, see day.Reading.sort()."""
+        read = self.handed.read(me)
+        return self.reading.sort(me, known, agreed, read, self.looking.found(me, read))
+
+    def _ask(self, me: dict, employers: bool = True, whole: dict | None = None, have=None) -> tuple[bool, list[str]]:
+        """Asks the employers and the job sites, or only the sites, all side by side. A second press waits for the first one, and is content with
+        what that one got, also when the first one is a look by itself or Claude Code. Says if anybody was asked now, and what could not be written down."""
+        some, before = [], self.asking.numbers
+        self.asked_now = False
+        with self.asking:
+            readings, looks = self.asking.numbers
+            if employers and shape.named(me) and readings == before[0]:
+                some.append((0, self._read, whole))
+            if sites.ticked(me) and looks == before[1]:
+                some.append((1, self._look, whole, have))
+            self.asked_now = bool(some)
+            if not some:
+                return False, []
+            with ThreadPoolExecutor(2) as side_by_side:
+                trouble = [words for words in side_by_side.map(lambda one: one[1](me, *one[2:]), some) if words]
+            for which, *_ in some:   # not before both are done, or somebody who comes in between asks the first ones again
+                self.asking.one_more(which)
+            return True, trouble
+
+    def _keep(self, keep, me: dict) -> str:
+        """Writes down what came, by the answers of now. Somebody may have added an employer or a tick while the desk asked, and what is known about those
+        stays."""
+        with self.one_at_a_time:
+            _, now, broken = self.on_disk()
+            return keep(me if broken else now)
+
+    def _read(self, me: dict, whole: dict | None = None) -> str:
+        self.reading.ask(asked(me), whole)
+        return self._keep(lambda now: self.reading.keep(following(now)), me)
+
+    def _look(self, me: dict, whole: dict | None = None, have=None) -> str:
+        self.looking.ask(me, whole, have)
+        return self._keep(self.looking.keep, me)
+
+    def how_far(self) -> str:
+        return " ".join(filter(None, (self.reading.how_far(), self.looking.how_far())))
+
+    def _leave_behind(self, me: dict, saved: bool, trouble: list[str], itself: str | None = "") -> list[str]:
+        """The log and the report of the day, after somebody was asked. `itself` is the time of a look by itself, and None after postings were read."""
+        for_a_reader, words = self.for_a_reader(me, saved)
+        words["notes"] += trouble
+        return self.memory.day(me, for_a_reader, words, self.handed.who_read(), itself)
+
+    def _buttons(self, known, agreed) -> dict:
+        """What the page needs so that somebody can decide on a job."""
+        can = {"mark": known.mark, "decisions": list(form.DECISIONS.items())} if known else {"mark": "", "decisions": []}
+        return can | {"ruled": self.memory.rules.mark if agreed else "", "wrong": list(form.WRONG.items()) if agreed else []}
+
+    def job(self, me: dict, key: str) -> dict | None:
+        """One open job, from an employer or from a job site."""
+        read = self.handed.read(me)
+        return self.reading.job(me, key, read) or self.looking.job(me, key, read)
+
+    def _texts(self, me: dict, whole: dict | None, have) -> tuple:
+        """Where the texts of the postings go while everybody is asked, and which ones are here already. Nothing is kept for somebody who picked nobody to read. The chat in Claude Code
+        brings a place of its own, because Claude can read there whoever was picked."""
+        return ({}, set(self.handed.jobs(me))) if whole is None and shape.somebody_reads(me) else (whole, have)
+
+    def today(self, read: bool = False, whole: dict | None = None, have=None) -> dict:
+        """The page called Today. It goes by the saved answers, also when the form has newer ones. `whole` is for the chat in Claude Code: it gets the postings with their
+        texts, see Reading.ask(), and `have` says which ones are there already. Then nothing begins to read by itself."""
         saved, me, broken = self.on_disk()
         if broken:
             return {"broken": broken, "file": self.name}
-        trouble, fresh = "", False
-        if read and me["employers"]:
-            before = self.readings
-            with self.asking:   # a second press waits for the first one, and is content with what that one got
-                if self.readings == before:
-                    self.reading.ask(following(me), whole)
-                    trouble, fresh = self.reading.keep(following(me)), True
-                    self.readings += 1
+        chat = whole is not None
+        whole, have = self._texts(me, whole, have) if read else (None, None)
+        fresh, trouble = self._ask(me, True, whole, have) if read else (False, [])
+        if read:   # that can take a while, and somebody may have changed an answer or a tick meanwhile
+            saved, me, broken = self.on_disk()
+            if broken:
+                return {"broken": broken, "file": self.name}
+            if not chat:
+                self._kept(me, whole)
+                self.postings.after_a_press(me)
         (known, lost), (agreed, idle) = self._decided(), self._agreed(me)
-        more, ruled = [*lost, *idle], self.memory.rules.mark if agreed else ""
-        can = {"mark": known.mark, "decisions": list(form.DECISIONS.items())} if known else {"mark": "", "decisions": []}
-        jobs = self.reading.sort(me, known, agreed)
-        page = self.reading.today(me, saved is not None, jobs=jobs) | can | {"ruled": ruled, "wrong": list(form.WRONG.items()) if agreed else []}
-        if read and not me["employers"]:
+        jobs = self.sort(me, known, agreed)
+        page = self.reading.today(me, saved is not None, jobs=jobs) | self._buttons(known, agreed)
+        if read and not shape.named(me) and not sites.ticked(me):
             page["state"] = "There is nobody to ask yet."
-        page["notes"] += [*more, *filter(None, [trouble])]
-        if page["nobody"] and self.handed.read(me):   # the page does not use what Claude read, and says where that is
-            read_by_claude = {v["key"] for v in self.for_a_reader(me)[0]["here"] if v["read"]}
-            if count := sum(v["key"] in read_by_claude for v in jobs["shown"] + jobs["over"] if not v["went"]):
-                page["nobody"] = ("Nobody reads on this page. The desk only looked at the title, the place, the kind of job and the pay. Claude read "
-                                  f"{day.many(count, 'posting')} of these in Claude Code, and your list with its quotes is in {self.named(self.whole_list)}.")
+        page["notes"] = [*page["notes"], *lost, *idle, *trouble]
+        for row in (row for group in page["out"] for row in group["jobs"]):
+            row["why"] = day.once_over(row["why"])
         if fresh:
-            for_a_reader, words = self.for_a_reader(me, saved is not None)
-            words["notes"] += filter(None, [trouble])
-            page["notes"] += self.memory.day(me, for_a_reader, words, len(self.handed.given()))
-        return page
+            page["notes"] += self._leave_behind(me, saved is not None, trouble)
+        reading = self.postings.box(me, self.jobs_for_a_reader(me), jobs) if saved is not None and shape.somebody_reads(me) else None
+        return page | {"itself": self._itself(me, "today", saved is not None), "reading": reading}
 
-    def decide(self, key: str, choice: str, last: str, ruled: str = "") -> dict:
-        """A press on Today. `choice` is one of the buttons, or "back" for a press that is taken back. Then the rule that came out of it
-        goes too, or it would keep the job away."""
+    def _kept(self, me: dict, whole: dict | None) -> None:
+        """The texts that can be read. When they can't be written down, the page says that they are missing."""
+        if whole or (whole is not None and self.handed.file.exists()):   # with nobody to ask there is nothing to write down
+            try:
+                self.to_read.keep(me, whole)
+            except OSError:
+                pass
+
+    def read_postings(self, do: str, count: int, which: str) -> dict | None:
+        """The box on Today where an AI reads real postings. "start" is the yes to so many postings and to this AI, and "stop" ends it. Everything else only looks."""
+        if do == "stop":
+            self.postings.stop()
+        if do == "start":
+            self.postings.start(count, which)
+        saved, me, broken = self.on_disk()
+        if broken or saved is None or not shape.somebody_reads(me):
+            return None
+        if self.postings.runs:   # nothing has to be sorted for that
+            return self.postings.box(me, {}, {"here": []})
+        box = self.postings.box(me, self.jobs_for_a_reader(me), self.sort(me, self._decided()[0], self._agreed(me)[0]))
+        self.postings.note = ""   # why a press did not begin anything is said once
+        return box
+
+    # ------------------------------------------------------------ looking by itself
+    def _itself(self, me: dict, place: str, saved: bool = True, wish: dict | None = None) -> dict | None:
+        looked = lambda since: self.reading.ever(since) or self.looking.ever(since)  # noqa: E731
+        return self.itself.page(me, place, self.sure(me), wish, looked) if saved else None
+
+    def sure(self, me: dict) -> bool:
+        """Has the person seen these ticks and gone on with them? A tick of their own says so, and so does "Look now". The ones that are there by themselves at
+        first are not enough for a look with nobody there."""
+        return "sites" in me.get("search", {}) or self.looking.seen(me)
+
+    def look_by_itself(self, at: str, online, end: float = float("inf")) -> dict:
+        """What a press on "Get the open jobs" does, with nobody there, and never at a job site whose tick nobody has seen. An AI reads as many postings as the person has
+        allowed for this, and none when nobody has said a number. Gives back what the page has to say about it later. `online` hears whom it is going to ask, and waits until
+        this computer is on the network. `end` is when all of it has to be over, on the clock of time.monotonic()."""
+        saved, me, broken = self.on_disk()
+        if broken or saved is None:
+            return {"how": "broken"}
+        said = {"locked": sites.without_key(me)}
+        if sites.ticked(me) and not self.sure(me):
+            said["unsure"] = sites.ticked(me)
+            me = me | {"search": me["search"] | {"sites": []}}
+        employers, some = asked(me), sites.ticked(me)
+        if not employers and not some:
+            return said | {"how": "nobody"}
+        if not online([boards.ASK[one.service] for one in employers] + [one.address for site in some for one in sites.questions(site, sites.search(me))]):
+            return said | {"how": "offline"}
+        whole, have = self._texts(me, None, None)
+        fresh, trouble = self._ask(me, True, whole, have)
+        _, now, broken = self.on_disk()   # the answers of now count, as after a press
+        now = me if broken else now
+        self._kept(now, whole)
+        if fresh:
+            trouble = [*trouble, *self._leave_behind(now, True, trouble, at)]
+        reading = {} if broken else self.postings.by_itself(now, end)
+        if reading.get("read"):
+            trouble = list(dict.fromkeys([*trouble, *self._leave_behind(now, True, trouble, at if fresh else None)]))
+        refused, silent = self.looking.trouble(me)
+        silent, out_of = len(silent) + self.reading.silent(me), len(employers) + len(some)
+        return said | {"how": "silent" if silent + len(refused) == out_of else "looked", "asked": out_of, "silent": silent, "refused": refused, "trouble": trouble, "reading": reading,
+                       "new": day.new_ones(self.sort(now, self._decided()[0], self._agreed(now)[0]))}
+
+    def switch(self, wish: dict, seen: list, last: str, place: str = "board") -> dict:
+        """A press on "Look for me". The task goes to the computer first, and the answer is saved when it is there. `seen` are the ticks the person said yes to.
+        When there are some that nobody has said yes to, nothing is saved, and the page asks. The number of postings in `wish` is a yes for the AI whose name stood
+        beside it, which is `by`. A page on which no number stood leaves it as it is."""
+        show = self.board if place == "board" else self.today
+        saved, me, broken = self.on_disk()
+        was, beside = shape.by_itself(me) if not broken else {}, wish.get("by", "")
+        number = {"read": ""} if broken or wish["often"] == "never" else {} if beside else {"read": was.get("read", 0), "by": was.get("by", "none")}
+        new, problems = profile.check({"by_itself": wish | number})
+        new = {"by_itself": new["by_itself"]}
+        on = new["by_itself"]["often"] != "never"
+        why = "Pick how often first." if not wish["often"].strip() else next(iter(problems.values()), "") or (self.itself.why_not() if on else "")
+        if on and not why and not broken and beside not in ("", me["reader"]["model"]):   # another window of the desk can have changed that
+            why = "You have picked another AI in Set up since this page was opened, so look at the number once more."
+        if broken or saved is None:
+            return self._change(lambda me: ("", ""), last, show)   # which says why
+        same = [all(was.get(name) == new["by_itself"].get(name) for name in names) for names in (("often", "at", "day"), ("read", "by"))]
+        if on and not why and same == [True, False]:   # only the number for the AI is another one, and the scheduler has nothing to do with that
+            return self._change(lambda me: self._allow(me, new), last, show)
+        some, sure = sites.ticked(me), self.sure(me)
+        if not why and on and not shape.named(me) and not some:
+            why = f"There is nobody to ask yet. {'Add an employer in Set up' if shape.mind(me) == 'yes' else 'Tick a job site'} first."
+        if why:
+            return self._change(lambda me: ("", f"Nothing is saved. {why}"), last, show)
+        if on and some and not sure and seen != some:
+            page = show()
+            return {"said": "", "refused": "", "page": page | {"itself": self._itself(me, place, wish=new["by_itself"])}, "saved": last, "titles": me["work"]["titles"]}
+        trouble, who = "", byself.WHO.get(timers.kind(), "")
+        try:
+            self.itself.put(me | new)
+        except timers.Refused as problem:
+            if on:
+                self._put_back(me)
+                return self._change(lambda me: ("", f"Nothing is saved, because {who} did not take the task: {problem}."), last, show)
+            trouble = f" Its task is still in {who}, because that did not work: {problem}. It does nothing there."
+
+        def act(me: dict) -> tuple[str, str]:
+            if on and sites.ticked(me) != some:
+                return "", "Nothing is saved, because the ticks have changed. Look at them and try again."
+            me |= new
+            if on and some and "sites" not in me["search"]:   # from now on these are the person's own, and an answer in Set up brings no new one
+                me["search"]["sites"] = some
+            if on:
+                return f"The desk looks by itself {shape.when_by_itself(me)} from now on.", ""
+            return "The desk does not look by itself any more." + (trouble or (f" Its task is gone from {who}." if who else "")), ""
+
+        def after() -> dict:
+            self.itself.check(self.on_disk()[1])
+            return show()
+
+        done = self._change(act, last, after)
+        if done["refused"] and self._put_back(me):
+            done["page"] = after()
+        return done
+
+    @staticmethod
+    def _allow(me: dict, new: dict) -> tuple[str, str]:
+        """How many postings an AI may read with nobody there. It is the yes to that number, and it holds for the AI that is picked now."""
+        me |= new
+        count, which = shape.reads_by_itself(me), me["reader"]["model"]
+        return f"{'No AI' if not shape.somebody_reads(me) else rounds.name(which)} may read {f'up to {day.many(count, "posting")}' if count else 'nothing'} each time the desk looks by itself.", ""
+
+    def _put_back(self, me: dict) -> bool:
+        """The task the way the saved answers want it, after a change that came to nothing."""
+        try:
+            self.itself.put(me)
+            return True
+        except timers.Refused:   # the next check says so
+            return False
+
+    def task(self, place: str, right: bool = False) -> dict:
+        """Asks the computer if its task is the way the answers want it, and sets it right first when somebody pressed that."""
+        saved, me, broken = self.on_disk()
+        said = refused = ""
+        if broken or saved is None:
+            return {"said": "", "refused": "", "itself": None}
+        if right:
+            try:
+                self.itself.put(me)
+                said = "It is set right."
+            except timers.Refused as problem:
+                refused = f"That did not work, because {byself.WHO[timers.kind()]} did not do it: {problem}."
+        self.itself.check(me)
+        return {"said": said, "refused": refused, "itself": self._itself(me, place)}
+
+    # ------------------------------------------------------------ the job board
+    def board(self, look: bool = False) -> dict:
+        """The page called Job board. With `look` the ticked sites are asked first."""
+        saved, me, broken = self.on_disk()
+        if broken:
+            return {"broken": broken, "file": self.name}
+        whole, have = self._texts(me, None, None) if look else (None, None)
+        fresh, trouble = self._ask(me, False, whole, have) if look else (False, [])
+        if look:   # as on Today, the answers of now count
+            self.looking.saw(me)
+            saved, me, broken = self.on_disk()
+            if broken:
+                return {"broken": broken, "file": self.name}
+            self._kept(me, whole)
+            self.postings.after_a_press(me)
+        (known, lost), (agreed, idle) = self._decided(), self._agreed(me)
+        page = board.page(me, saved is not None, self.sort(me, known, agreed), self.looking, self.added,
+                          self.reading.ever() or self.looking.ever()) | self._buttons(known, agreed)
+        page["notes"] = [*page["notes"], *lost, *idle, *trouble]
+        if fresh:
+            page["notes"] += self._leave_behind(me, saved is not None, trouble)
+        there = saved is not None
+        page |= {"scout": self.scout.box(me, known, agreed) if there else None, "places": self.scout.places(me) if there else None}
+        self.scout.note = ""   # why a press did not begin anything is said once
+        return page | {"itself": self._itself(me, "board", saved is not None), "reading": self.postings.in_short(me, self.jobs_for_a_reader(me)) if saved is not None else ""}
+
+    def _change(self, act, last: str, show=None) -> dict:
+        """One small change of the saved answers from the Job board. `act` changes them, or says why it does not. It starts from the file as it is
+        now, so it can't undo what somebody else saved meanwhile. `last` is the mark of the file that Set up saw last, and `saved` the one it has
+        seen now. When something else had changed the file in between, that stays the old one, and the next save in Set up says so. `show` makes the page that comes
+        back, and that is the Job board when nobody says so."""
+        said = refused = ""
+        seen, me, added = last, {}, self.added
+        with self.one_at_a_time:
+            saved, me, broken = self.on_disk()
+            if broken or saved is None:
+                refused = broken[0] if broken else "Nothing is saved, because Set up comes first."
+            else:
+                me = json.loads(json.dumps(me))
+                said, refused = act(me)
+            if not refused:
+                try:
+                    now = profile.save(me, self.file)
+                    seen = mark(now) if mark(saved) == last else last
+                except OSError as problem:
+                    said, refused = "", f"Nothing is saved, because {self.name} can't be written ({(problem.strerror or 'no reason given').lower()})."
+                    self.added = added   # and no name was added or taken back
+        if said and not refused:
+            said += (trouble := self.memory.write_about(me, self.names(me))) and f" {trouble}"
+        return {"said": said, "refused": refused, "page": (show or self.board)(), "saved": seen, "titles": me["work"]["titles"] if me else []}
+
+    def tick(self, site: str, on: bool, last: str = "") -> dict:
+        def act(me: dict) -> tuple[str, str]:
+            if shape.mind(me) == "yes" or site not in sites.offered(me):
+                return "", "Nothing is saved, because that job site is not on the list any more."
+            if on and not sites.keys.there(site):
+                return "", f"Nothing is saved, because {sites.SITES[site].name} needs a key first, and there is none in .env."
+            before = me["search"].get("sites", sites.ticked(me))   # a tick at a site that does not suit right now stays for the day it does
+            some = {*before, site} if on else {*before} - {site}
+            me["search"]["sites"] = [one for one in sites.SITES if one in some]
+            name = sites.SITES[site].name
+            return f"The next look asks {name} too." if on else f"{name} is not asked any more.", ""
+
+        return self._change(act, last)
+
+    def add_name(self, name: str, on: bool = True, last: str = "") -> dict:
+        """The person wants a close name among their titles. Then its jobs fit, and can get on Today. Without `on` that is taken back."""
+        def act(me: dict) -> tuple[str, str]:
+            titles = me["work"]["titles"]
+            if on:
+                if name not in close.names(titles):
+                    return "", "Nothing is saved, because that name is not on the list any more."
+                titles.append(name)
+                self.added = [*(one for one in self.added if one != name), name]
+                return f"{name} is one of your titles now.", ""
+            if name not in self.added or name not in titles:
+                return "", "Nothing is saved, because that name was not added here. Titles are taken out in Set up."
+            titles.remove(name)
+            self.added = [one for one in self.added if one != name]
+            return f"{name} is not one of your titles any more.", ""
+
+        return self._change(act, last)
+
+    def look_for_employers(self, do: str, which: str, yes: str) -> dict:
+        """ "Find more employers for me". "start" is the yes to one search, and "stop" ends it. Everything else only looks how far it is."""
+        if do == "stop":
+            self.scout.stop()
+        if do == "start":
+            self.scout.start(which, yes)
+        return {"scout": self.scout.box({}) if self.scout.runs else None}   # nothing has to be sorted for that. When it is done, the page asks for the whole board
+
+    def follow(self, address: str, on: bool, last: str, board: boards.Board | None = None, then=None) -> dict:
+        """The person wants an employer that the scout has found. Then the desk reads its job page like every other one. Without `on` that is taken back. A chat can bring any other employer too: `board`,
+        whose job page was asked a moment ago. And it can take out everybody who is followed, as Set up can. `then` makes the page that comes back, and that is the Job board when nobody says so."""
+        scouted, news = self.scout.page(address), {}
+        found = scouted or (board and (board, self.reading.about([board])[0]))
+
+        def act(me: dict) -> tuple[str, str]:
+            there = {board.id: board.address for board in following(me)}
+            if not found:
+                return "", "Nothing is saved, because that employer is not on the list any more."
+            page, one = found
+            if on and page.id in there:
+                return "", f"You follow {one['name']} already."
+            if not on and (page.id not in there or (not board and address not in self.followed)):
+                return "", "Nothing is saved, because that employer was not added here. Employers are taken out in Set up."
+            said = ""
+            if on:
+                if scouted:
+                    self.reading.take(page, one)   # first, because the memory writes down its name
+                turned = shape.mind(me) == "no"
+                me["employers"].append(page.address)
+                if turned:   # or the desk would never read the page
+                    me["search"]["mind"] = "both"
+                    said = " Set up says now that you want both, your field and the employers you name."
+                self.followed[address] = turned
+            else:
+                me["employers"].remove(there[page.id])
+                if self.followed.pop(address, False) and not me["employers"] and shape.mind(me) == "both":
+                    me["search"]["mind"] = "no"
+                    said = " Set up says again that you have nobody in mind."
+            news["board"] = page
+            return (f"You follow {shape.stop(one['name'])} Its jobs can get on Today." if on else f"You don't follow {one['name']} any more.") + said, ""
+
+        def show() -> dict:
+            _, me, broken = self.on_disk()
+            if news and not broken:
+                self.reading.keep(following(me))
+            return (then or self.board)()
+
+        before = dict(self.followed)
+        done = self._change(act, last, show)
+        if done["refused"]:
+            self.followed = before
         _, me, broken = self.on_disk()
-        job, said, refused = None if broken else self.reading.job(me, key), "", ""
+        about = self.reading.about([news["board"]])[0] if news and not done["refused"] else None
+        return done | {"employer": about, "on": on, "mind": "" if broken else shape.mind(me)}
+
+    def decide(self, key: str, choice: str, last: str, ruled: str = "", show=None) -> dict:
+        """A press on Today or on the Job board. `choice` is one of the buttons, or "back" for a press that is taken back. Then the rule that came out
+        of it goes too, or it would keep the job away. `show` makes the page that comes back, and that is Today when nobody says so."""
+        _, me, broken = self.on_disk()
+        job, said, refused = None if broken else self.job(me, key), "", ""
         try:
             if not job or choice not in (*form.DECISIONS, "back"):
                 raise tracker.Refused("Nothing is saved, because this job is not in the last reading any more.")
@@ -258,7 +694,7 @@ class Folder:
                     said += f" The rule you added after it is still there. {problem}"
         except (tracker.Refused, profile.BadAnswer) as problem:
             refused = str(problem)
-        return {"said": said, "refused": refused, "page": self.today()}
+        return {"said": said, "refused": refused, "page": (show or self.today)()}
 
     # ------------------------------------------------------------ what was wrong with it?
     def no_rule(self, row: dict, me: dict, ruled: str) -> str:
@@ -269,7 +705,7 @@ class Folder:
     def why(self, key: str, wrong: str) -> dict:
         """One rule for this answer, and what it would do. Nothing is written before the person says yes to it."""
         _, me, broken = self.on_disk()
-        job = None if broken else self.reading.job(me, key)
+        job = None if broken else self.job(me, key)
         if not job or wrong not in form.WRONG:
             return {"words": "", "says": "This job is not in the last reading any more, so the desk can't suggest a rule."}
         words, none = rules.suggest(wrong, job, me)
@@ -278,7 +714,7 @@ class Folder:
     def words(self, words: str, key: str, wrong: str = "") -> dict:
         """The same for words that the person changed. `wrong` is the answer they came out of."""
         _, me, broken = self.on_disk()
-        job = None if broken else self.reading.job(me, key)
+        job = None if broken else self.job(me, key)
         words = boards.line(words, rules.LONGEST)
         return {"says": "Write the rule first." if not words else self.says(words, job, me, wrong == ABOUT_PAY) if job else
                 "This job is not in the last reading any more, so the desk can't say what the rule would do."}
@@ -288,17 +724,17 @@ class Folder:
         if not meaning.takes:
             return meaning.says
         try:
-            jobs = self.reading.sort(me, self.tracker.known(), rules.Agreed(self.memory.rules.all(me)))
+            jobs = self.sort(me, self.tracker.known(), rules.Agreed(self.memory.rules.all(me)))
         except profile.BadAnswer:   # Today says already that something can't be read
             return f"The desk follows this by itself. {meaning.says}"
         here = [one for v in jobs["shown"] + jobs["over"] if not v["went"] for one in (v, *v["also"])]
         return f"The desk follows this by itself. {rules.effect(meaning, job, here)} {meaning.says}"
 
-    def agree(self, words: str, key: str, ruled: str, wrong: str = "") -> dict:
+    def agree(self, words: str, key: str, ruled: str, wrong: str = "", show=None) -> dict:
         """The yes. It counts from now on, and the page comes back the way the rule makes it. What came out of "Pay is too low" stays away from
         every reader, also when the words don't show it."""
         _, me, broken = self.on_disk()
-        job, said, refused = None if broken else self.reading.job(me, key), "", ""
+        job, said, refused = None if broken else self.job(me, key), "", ""
         try:
             row = job and self.tracker.known().find(job)
             if not row or not tracker.Known.said_no(row):
@@ -308,11 +744,11 @@ class Folder:
             said += " It counts from now on." if meaning.takes else f" {meaning.says}"
         except (tracker.Refused, profile.BadAnswer) as problem:
             refused = str(problem)
-        return {"said": said, "refused": refused, "page": self.today()}
+        return {"said": said, "refused": refused, "page": (show or self.today)()}
 
-    def unrule(self, key: str, ruled: str) -> dict:
+    def unrule(self, key: str, ruled: str, show=None) -> dict:
         _, me, broken = self.on_disk()
-        job, said, refused = None if broken else self.reading.job(me, key), "", ""
+        job, said, refused = None if broken else self.job(me, key), "", ""
         try:
             row = job and self.tracker.known().find(job)
             said = self.no_rule(row, me, ruled) if row else ""
@@ -320,7 +756,7 @@ class Folder:
                 raise tracker.Refused("Nothing is saved, because that rule is not there any more.")
         except (tracker.Refused, profile.BadAnswer) as problem:
             refused = str(problem)
-        return {"said": said, "refused": refused, "page": self.today()}
+        return {"said": said, "refused": refused, "page": (show or self.today)()}
 
     # ------------------------------------------------------------ the memory
     def notes(self) -> dict:
@@ -372,6 +808,25 @@ class Desk(Folder, ThreadingHTTPServer):
         self.key = secrets.token_urlsafe(32)
         ThreadingHTTPServer.__init__(self, ("127.0.0.1", port), Request)
         self.url = f"http://127.0.0.1:{self.server_port}/"
+        threading.Thread(target=self.ask_the_computer, daemon=True).start()   # on the side, so that nobody waits for it
+
+    def ask_the_computer(self) -> None:
+        """Each time the desk opens it looks if the task for "Look for me" is the way it should be, and the first page says it when it is not."""
+        try:
+            saved, me, broken = self.on_disk()
+            if saved is not None and not broken:
+                self.itself.check(me)
+        except Exception as problem:   # the page asks again, so nothing is lost
+            boards.unthought(problem)
+
+    def server_close(self) -> None:
+        """Whatever an AI is still doing for this desk ends with it."""
+        self.postings.stop()
+        self.scout.stop()
+        self.trying.close()
+        self.postings.close()
+        self.scout.close()
+        super().server_close()
 
     def server_bind(self) -> None:
         TCPServer.server_bind(self)   # without asking the network for this computer's name, which can take seconds
@@ -448,11 +903,33 @@ class Request(BaseHTTPRequestHandler):
                 have = sent.get("have")
                 found = self.server.pack(str(sent.get("pack", "")), have if isinstance(have, list) else [])
             elif self.path == "/far":
-                found = {"far": self.server.reading.how_far()}
+                found = {"far": self.server.how_far(), "looking": self.server.looking.busy()}
             elif self.path in ("/today", "/read"):
                 found = self.server.today(read=self.path == "/read")
             elif self.path in ("/decide", "/why", "/words", "/agree", "/unrule"):
-                found = self.on_today(*(str(sent.get(name, "")) for name in ("job", "choice", "words", "mark", "ruled", "wrong")))
+                found = self.on_a_job(self.server.board if sent.get("from") == "board" else self.server.today,
+                                      *(str(sent.get(name, "")) for name in ("job", "choice", "words", "mark", "ruled", "wrong")))
+            elif self.path in ("/board", "/search"):
+                found = self.server.board(look=self.path == "/search")
+            elif self.path == "/tick":
+                found = self.server.tick(str(sent.get("site", "")), sent.get("on") is True, str(sent.get("saved", "")))
+            elif self.path == "/name":
+                found = self.server.add_name(str(sent.get("name", "")), sent.get("on") is not False, str(sent.get("saved", "")))
+            elif self.path == "/when":
+                seen = sent.get("sites")
+                found = self.server.switch({name: str(sent.get(name, "")) for name in ("often", "at", "day", "read", "by")}, seen if isinstance(seen, list) else [], str(sent.get("saved", "")),
+                                           "today" if sent.get("from") == "today" else "board")
+            elif self.path == "/task":
+                found = self.server.task("today" if sent.get("from") == "today" else "board", sent.get("right") is True)
+            elif self.path == "/try":
+                found = self.server.try_ai(str(sent.get("do", "")), sent.get("reader"))
+            elif self.path == "/scout":
+                found = self.server.look_for_employers(*(str(sent.get(name, "")) for name in ("do", "which", "mark")))
+            elif self.path == "/follow":
+                found = self.server.follow(str(sent.get("address", "")), sent.get("on") is not False, str(sent.get("saved", "")))
+            elif self.path == "/reading":
+                count = sent.get("many")
+                found = {"reading": self.server.read_postings(str(sent.get("do", "")), count if type(count) is int else 0, str(sent.get("which", "")))}
             elif self.path == "/tracker":
                 found = self.server.jobs()
             elif self.path in ("/change", "/off", "/undo"):
@@ -465,17 +942,18 @@ class Request(BaseHTTPRequestHandler):
                 found = self.remembered(sent)
             else:
                 return self.say(404, "There is nothing here.")
-        except Exception:
-            traceback.print_exc()
+        except Exception as problem:
+            boards.unthought(problem)
             return self.say(500, "Something went wrong in the desk, and nothing is saved. The window you started it from says "
-                                 "what.")
+                                 "where.")
         self.give(200, "application/json", json.dumps(found).encode())
 
-    def on_today(self, job: str, choice: str, words: str, last: str, ruled: str, wrong: str) -> dict:
-        """A press on a job on Today, or on what comes after "Not for me". `wrong` is the answer a rule came out of."""
+    def on_a_job(self, show, job: str, choice: str, words: str, last: str, ruled: str, wrong: str) -> dict:
+        """A press on a job on Today or on the Job board, or on what comes after "Not for me". `wrong` is the answer a rule came out of, and `show`
+        makes the page the press was on."""
         desk = self.server
-        return {"/decide": lambda: desk.decide(job, choice, last, ruled), "/why": lambda: desk.why(job, choice), "/words": lambda: desk.words(words, job, wrong),
-                "/agree": lambda: desk.agree(words, job, ruled, wrong), "/unrule": lambda: desk.unrule(job, ruled)}[self.path]()
+        return {"/decide": lambda: desk.decide(job, choice, last, ruled, show), "/why": lambda: desk.why(job, choice), "/words": lambda: desk.words(words, job, wrong),
+                "/agree": lambda: desk.agree(words, job, ruled, wrong, show), "/unrule": lambda: desk.unrule(job, ruled, show)}[self.path]()
 
     def remembered(self, sent: dict) -> dict:
         """A change of the memory, with every piece of it read as what it has to be."""

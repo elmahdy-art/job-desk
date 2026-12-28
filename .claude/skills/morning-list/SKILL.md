@@ -1,13 +1,13 @@
 ---
 name: morning-list
-description: Makes this person's list of jobs for today. The desk asks the employers they follow and sorts the jobs, and you read the postings they agreed to. Use it when they say "morning list", or ask what is new, which jobs there are today, or to read a posting for them.
+description: Makes this person's list of jobs for today. The desk asks the employers they follow and the job sites they ticked and sorts the jobs, and you read the postings they agreed to. Use it when they say "morning list", or ask what is new, which jobs there are today, or to read a posting for them.
 ---
 
 # Morning list
 
 The desk asks the job pages and decides. You read the postings that came through and answer its questions with quotes.
 
-1. Run `python claude_desk.py morning`. It asks every employer once and says how many postings there are to read, and about how many words that is.
+1. Run `python claude_desk.py morning`. It asks every employer and every ticked job site once and says how many postings there are to read, and about how many words that is. That can take some minutes.
 2. **Agree on the cost before you read anything.** When the desk says that the person has not agreed yet, tell them how many postings it is and that it uses their own Claude plan. Then run `python claude_desk.py agree` with that number behind it. Claude Code shows them the command, and their yes to it is the yes. If they name another number, use theirs. If they say no, go to step 5.
 3. Run `python claude_desk.py read`. It prints one posting and the questions about it.
 4. Answer every question the way it asks. Write that JSON object to `my_desk/from_claude.json`, then run `python claude_desk.py answer` with the letters of the posting behind it. The desk checks each quote and prints the next posting. Go on until it prints the list.

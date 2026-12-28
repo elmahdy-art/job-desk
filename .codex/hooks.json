@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I desk/guard.py codex agree applied add_rule look",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

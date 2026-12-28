@@ -76,30 +76,40 @@ def read_reply(text: str, ask: dict, job: dict) -> dict:
     return result
 
 
+def form(ask: dict) -> dict:
+    """The form of the reply as a JSON schema, for an AI that can be held to one. It has nothing in it but the names of the questions and their answers. A job can be
+    of more than one kind, so that answer is free."""
+    def one(name: str, allowed: tuple) -> dict:
+        answer = {"type": "string"} if name == "kind" else {"type": "string", "enum": [*allowed, "not stated"]}
+        return {"type": "object", "properties": {"answer": answer, "quote": {"type": "string"}}, "required": ["answer", "quote"], "additionalProperties": False}
+
+    return {"type": "object", "properties": {name: one(name, allowed) for name, (_, allowed) in ask.items()}, "required": list(ask), "additionalProperties": False}
+
+
 # ---------------------------------------------------------------- what it costs
 PRICES = {  # dollars per million tokens, in and out: list prices in December 2026
     "claude-opus-5-6": (4.0, 20.0), "claude-sonnet-5-6": (2.0, 10.0), "claude-haiku-5-5": (0.1, 0.5),
-    "claude-fable-5-2": (8.0, 40.0)}
+    "claude-fable-5-2": (8.0, 40.0), "claude-opus-5-5": (4.0, 20.0), "claude-sonnet-5-5": (2.0, 10.0), "claude-haiku-4-5": (1.0, 5.0)}
 LONGEST_REPLY = 4_000   # tokens, thinking included: with this a reading has a highest possible cost
 USUAL_REPLY = 1_500
 
 
-def spending_file() -> Path:
-    return folder() / "spending.json"
+def spending_file(home: Path | None = None) -> Path:
+    return (home or folder()) / "spending.json"
 
 
-def spent_today() -> float:
-    path = spending_file()
+def spent_today(home: Path | None = None) -> float:
+    path = spending_file(home)
     saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     return saved.get("dollars", 0.0) if saved.get("day") == datetime.date.today().isoformat() else 0.0
 
 
-def add_spending(dollars: float) -> None:
+def add_spending(dollars: float, home: Path | None = None) -> None:
+    """What was set aside and not used comes back with a minus. When midnight was in between, there is nothing left to take it from."""
     if dollars:
-        total = spent_today() + dollars
-        spending_file().parent.mkdir(parents=True, exist_ok=True)
-        spending_file().write_text(json.dumps({"day": datetime.date.today().isoformat(), "dollars": round(total, 6)}),
-                                   encoding="utf-8")
+        total, path = max(0.0, spent_today(home) + dollars), spending_file(home)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"day": datetime.date.today().isoformat(), "dollars": round(total, 6)}), encoding="utf-8")
 
 
 # ---------------------------------------------------------------- the readers
@@ -146,6 +156,9 @@ def open_reader(which: str, me: dict) -> Reader | None:
         return None
     if chosen == "code":
         raise NoReader("Claude Code reads real jobs when you open this folder there, so use --reader nobody or --reader fake here.")
+    if chosen in ("codex", "other"):
+        raise NoReader(f"This command can't ask {'Codex' if chosen == 'codex' else 'another AI with a key'}. Try your AI on the page called Set up can, so use --reader "
+                       "nobody or --reader fake here.")
     from langchain.chat_models import init_chat_model   # slow to load, so only when a model is used
 
     if chosen == "fake":

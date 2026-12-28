@@ -1,24 +1,48 @@
 """Plays Greenhouse, Lever, Ashby and Workable on this computer, so that no test ever goes online. The employers and the jobs
-are invented. The shape of every answer is the real one, with all its fields, as the four sent it in December 2026.
+are invented. The shape of every answer is the real one, with all its fields, as the four sent it in December 2026. The job sites are played
+at the same address, see fake_sites.py.
 
     with fake_boards.Services() as four:      the desk now asks this server and nobody else, and makes no pause between two questions
         four.asked                            every question that came in: service, employer, headers
         four.jobs["lever"]["pellbrook"]       what an employer has, to be changed by a test
+        four.sites                            the job sites, see fake_sites.Sites
+        four.give("adzuna")                   the desk has a played key for this site now, in a file that is thrown away. take() is the way back
+
+Import this before the desk. Then the real .env of whoever runs the tests is never opened, and no real key of a job site is there. The scheduler of the
+computer is played too, see fake_timers.py, and so is every AI, see fake_ais.py. Everybody who plays the services has turns of their own, so nobody waits for another test or for a real desk.
 
 Some names behave badly on purpose: silent, slow, broken, locked, garbled, elsewhere, endless and paused."""
 import contextlib
 import datetime
 import html
 import json
+import os
 import re
+import shutil
 import socket
+import sys
+import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from unittest import mock
 from urllib.parse import unquote
 
-from desk import boards, form, packs
+NO_SETTINGS = Path(__file__).with_name("there-is-none.env")
+os.environ["JOBDESK_ENV"] = str(NO_SETTINGS)
+for _name in ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "USAJOBS_KEY", "USAJOBS_EMAIL", "REED_KEY"):
+    os.environ.pop(_name, None)
+if "desk" in sys.modules:   # somebody was quicker, so what the desk has read by now is taken out again
+    sys.modules["desk"].SETTINGS = NO_SETTINGS
+    sys.modules["desk"].GIVEN.clear()
+
+import desk  # noqa: E402
+from desk import boards, form, keys, packs, sites  # noqa: E402
+import fake_timers  # noqa: E402, F401  (from here on no program of the computer is started)
+import fake_ais  # noqa: E402, F401  (and no real AI is started or asked)
+import played_scout  # noqa: E402
+from fake_sites import KEYS, Sites, number as _number  # noqa: E402
 
 NOW = datetime.datetime.now(datetime.timezone.utc)
 _look_up = socket.getaddrinfo
@@ -51,7 +75,7 @@ def day(days: float) -> datetime.date:
 def greenhouse(title: str, place: str, text: str = "", days: float = 3, pay: list | None = None, employer: str = "Thornwick Foods",
                **more) -> dict:
     """`pay` holds a title and two amounts for every range: [("Annual Base Salary Range", "$88,000", "$104,000 USD")]."""
-    number = abs(hash((title, place, days))) % 10 ** 10
+    number = _number(title, place, days) % 10 ** 10
     blocks = "".join('<div class="pay-input"><div class="description"><p>What we pay depends on where you live.</p></div>'
                      f'<div class="title">{name}</div><div class="pay-range"><span>{low}</span><span class="divider">&mdash;</span>'
                      f"<span>{high}</span></div></div>" for name, low, high in pay or [])
@@ -68,7 +92,7 @@ def greenhouse(title: str, place: str, text: str = "", days: float = 3, pay: lis
 
 
 def lever(title: str, place: str, country: str, way: str, text: str = "", days: float = 3, kind: str = "Full-time", **more) -> dict:
-    name = f"{abs(hash((title, place, days))) % 16 ** 8:08x}-0000-4000-8000-000000000001"
+    name = f"{_number(title, place, days) % 16 ** 8:08x}-0000-4000-8000-000000000001"
     said = f"Pellbrook Care looks after people at home.\n{text}"
     return {"additionalPlain": "", "additional": "", "categories": {"commitment": kind, "location": place, "team": "Care",
             "allLocations": [place]}, "createdAt": int(_days_ago(days).timestamp() * 1000), "descriptionPlain": said,
@@ -83,7 +107,7 @@ def ashby(title: str, places: list[tuple], way: str | None, text: str = "", days
     def at(words: str, country: str) -> dict:
         return {"location": words, "address": {"postalAddress": {"addressRegion": "", "addressCountry": country, "addressLocality": ""}}}
 
-    name = f"{abs(hash((title, days))) % 16 ** 8:08x}-0000-4000-8000-000000000002"
+    name = f"{_number(title, days) % 16 ** 8:08x}-0000-4000-8000-000000000002"
     parts = [{"id": "1", "summary": "", "compensationType": "EquityCashValue", "interval": "1 YEAR", "currencyCode": "USD",
               "minValue": 5000, "maxValue": 9000}]
     parts += [{"id": "2", "summary": "", "compensationType": "Salary", "interval": pay[3], "currencyCode": pay[2], "minValue": pay[0],
@@ -100,7 +124,7 @@ def ashby(title: str, places: list[tuple], way: str | None, text: str = "", days
 
 
 def workable(title: str, city: str, region: str, country: str, code: str, remote: bool, text: str = "", days: float = 3, **more) -> dict:
-    short, when = f"{abs(hash((title, city, days))) % 16 ** 10:010X}", day(days).isoformat()
+    short, when = f"{_number(title, city, days) % 16 ** 10:010X}", day(days).isoformat()
     return {"title": title, "shortcode": short, "code": "", "employment_type": "Full-time", "telecommuting": remote,
             "department": "Finance", "url": f"https://apply.workable.com/j/{short}", "shortlink": f"https://apply.workable.com/j/{short}",
             "application_url": f"https://apply.workable.com/j/{short}/apply", "published_on": when, "created_at": when,
@@ -152,8 +176,9 @@ def everything() -> dict:
 
 
 NAMES = {"thornwick": "Thornwick Foods", "pellbrook": "Pellbrook Care", "harrowmere": "Harrowmere Studio", "quillmarsh": "Quillmarsh Hotels"}
-PAGES = {"greenhouse": "https://boards.greenhouse.io/", "lever": "https://jobs.lever.co/", "ashby": "https://jobs.ashbyhq.com/",
-         "workable": "https://apply.workable.com/"}
+THEIRS = {"irwellside": "Irwellside Clinics", "nilebridge": "Nilebridge Trading", "tidewater": "Tidewater Press"}   # the ones that only the scout finds, see played_scout.py
+PAGES = {"greenhouse": "https://boards.greenhouse.io/", "lever": "https://jobs.lever.co/", "lever-eu": "https://jobs.eu.lever.co/",
+         "ashby": "https://jobs.ashbyhq.com/", "workable": "https://apply.workable.com/"}
 ALL = [PAGES[service] + name for service, employers in everything().items() for name in employers]
 
 
@@ -172,34 +197,53 @@ def watched():
     """[(service, when the question began, when it ended)], for every question the desk asks in the meantime."""
     real, seen = boards._ask, []
 
-    def ask(address: str, end: float) -> bytes:
+    def ask(address: str, end: float, *more) -> bytes:
         start = time.monotonic()
         try:
-            return real(address, end)
+            return real(address, end, *more)
         finally:
-            seen.append((address.split("/")[3], start, time.monotonic()))
+            where = address.split("/")[3:5]
+            seen.append((where[1].partition("?")[0] if where[0] == "site" else where[0], start, time.monotonic()))
 
     with mock.patch.object(boards, "_ask", ask):
         yield seen
 
 
 class Services:
-    """The four of them on one port. While it runs, the desk knows no other address to ask."""
+    """The four of them and the job sites on one port. While it runs, the desk knows no other address to ask."""
 
     def __init__(self, also_real: bool = False):
-        self.jobs, self.asked, self.wait, self.also_real = everything(), [], 0.0, also_real
+        self.jobs, self.asked, self.wait, self.also_real = everything() | {"lever-eu": {}}, [], 0.0, also_real
+        self.sites = Sites()
         four = self
 
         class Service(BaseHTTPRequestHandler):
             def do_GET(self):
                 _, service, employer = self.path.split("/")[:3]
-                employer = unquote(employer.partition("?")[0])
+                employer, _, query = employer.partition("?")
+                if service == "site":
+                    path, _, query = self.path.partition("?")
+                    return self.a_site(employer, query, path.split("/")[3:])
+                employer = unquote(employer)
                 four.asked.append((service, employer, dict(self.headers)))
                 time.sleep(four.wait)
                 try:
                     four.answer(self, service, employer)
                 except ConnectionError:
                     pass   # the desk has heard enough
+
+            def a_site(self, site: str, query: str, path: list[str]) -> None:
+                time.sleep(four.wait)
+                got = four.sites.answer(site, query, dict(self.headers), path)
+                try:
+                    if isinstance(got, str):
+                        return four.answer(self, "lever", got)
+                    self.send_response(got[0])
+                    self.send_header("Content-Length", str(len(got[1])))
+                    self.end_headers()
+                    self.wfile.write(got[1])
+                except ConnectionError:
+                    pass
 
             def log_message(self, *said):
                 pass
@@ -242,25 +286,38 @@ class Services:
         else:
             jobs = self.jobs[service][employer]
             send(200, json.dumps(
-                {"jobs": jobs, "meta": {"total": len(jobs)}} if service == "greenhouse" else jobs if service == "lever" else
+                {"jobs": jobs, "meta": {"total": len(jobs)}} if service == "greenhouse" else jobs if service.startswith("lever") else
                 {"jobs": jobs, "apiVersion": "1"} if service == "ashby" else
-                {"name": NAMES.get(employer, employer), "description": None, "jobs": jobs}).encode())
+                {"name": (NAMES | THEIRS).get(employer, employer), "description": None, "jobs": jobs}).encode())
 
     def ask(self) -> dict:
         """The addresses the desk asks while these four play the real ones."""
         return {service: f"{self.address}/{service}/{{}}?all" for service in boards.ASK}
 
+    def give(self, *some: str, **others) -> None:
+        """Puts the played keys for these sites into the file that plays .env, or other words for one of them: give("reed", REED_KEY="a wrong one"). With no
+        name at all the file is there and empty."""
+        there = {name: KEYS[name] for site in some for name in keys.NEEDED[site]} | others
+        self.env.write_text("".join(f"{name}={value}\n" for name, value in there.items()), encoding="utf-8")
+
+    def take(self) -> None:
+        self.env.unlink(missing_ok=True)
+
     def __enter__(self):
         threading.Thread(target=self.server.serve_forever, args=[0.02], daemon=True).start()
-        self.patches = [mock.patch.dict(boards.ASK, self.ask())]
+        self.room = Path(tempfile.mkdtemp(prefix="jobdesk-keys-"))
+        self.env = self.room / ".env"
+        self.patches = [mock.patch.dict(boards.ASK, self.ask()), mock.patch.object(boards, "WHOSE", f"{self.address} "), mock.patch.object(desk, "SETTINGS", self.env), mock.patch.object(desk, "GIVEN", {}),
+                        mock.patch.dict(sites.ASK, {site: f"{self.address}/site/{site}{'/' if site == 'adzuna' else '?'}" for site in sites.ASK})]
         if not self.also_real:   # a real service gets its pause, also in the demo
             self.patches.append(mock.patch.object(boards, "PAUSE", 0))
         else:   # for the demo: an address that is not invented is asked for at the real service
             real, ask = dict(boards.ASK), boards._ask
 
-            def either(address, end):
-                service, employer = address.removeprefix(f"{self.address}/").removesuffix("?all").split("/")
-                return ask(address if unquote(employer) in self.jobs[service] else real[service].format(employer), end)
+            def either(address, end, *more):
+                service, employer = address.removeprefix(f"{self.address}/").removesuffix("?all").split("/", 1)
+                played = service == "site" or unquote(employer) in self.jobs[service] or employer in played_scout.MISSING
+                return ask(address if played else real[service].format(employer), end, *more)
 
             self.patches.append(mock.patch.object(boards, "_ask", either))
         for patch in self.patches:
@@ -272,3 +329,4 @@ class Services:
             patch.stop()
         self.server.shutdown()
         self.server.server_close()
+        shutil.rmtree(self.room, ignore_errors=True)

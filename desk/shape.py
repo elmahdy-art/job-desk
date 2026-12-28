@@ -3,13 +3,16 @@
     summary(me)             the setup in plain words, the same lines the page shows
     questions(me)           what a model is asked about every posting
     decide(me, job, said)   one posting in, one verdict out: main list, For now list, or ruled out and why
+    near(me, job, said)     the same for a job from a job site, which can also have a name that is close to one of the titles
+    once(own, found)        the same job from two places becomes one
     pick(me, verdicts)      today's list, no longer than the person asked for
 
 A model only answers and quotes. The decision is made here, by the same rules every time."""
+import functools
 import re
 
-from . import boards, pay
-from .places import THE, WAYS, Place, bare, besides, find_place, flat, not_ways, saying_no, spots
+from . import boards, close, pay
+from .places import THE, WAYS, Place, area, at_a_point, bare, besides, find_place, flat, not_ways, saying_no, spots, with_postcode
 from .towns import distance, how_many
 
 COUNTRIES = {  # currency, how pay is usually given, miles or km, and "the " where the name needs it
@@ -47,6 +50,14 @@ BREAKERS = {
 PRIVATE = {"degree": "which degree you don't have", "licence": "which licence you don't have", "permit": "your work permit"}
 IN_CLAUDE_CODE = ("When you use the desk in Claude Code, Claude also gets the postings it reads, your answers, your tracker, your memory and your "
                   "reports. It never gets your lowest pay, your rules about pay, or what you answered about a degree, a licence or a work permit.")
+IN_CODEX = ("When you use the desk in Codex, it also gets the postings it reads there, your answers, your tracker and your memory. It never gets your lowest pay, your rules about pay, "
+            "or what you answered about a degree, a licence or a work permit.")
+IN_A_CHAT = {"code": IN_CLAUDE_CODE, "codex": IN_CODEX}   # the two programs in which the desk can be a chat too
+# Who gets the invented postings after a press under "Try your AI", see tryout.py. A model on this computer keeps them here.
+TRIED = {"code": "Claude, on your plan", "codex": "ChatGPT, on your plan", "claude": "Anthropic, with your key", "other": "the address you put into .env, with your key"}
+TITLES = {"code": "Claude Code", "codex": "Codex", "claude": "Claude with an API key", "other": "another AI with your key", "local": "a model on your own computer"}
+USE = ("claude", "other")   # the ones where every posting is paid for
+SEARCHERS = ("code", "codex", "claude")   # the ones that can search the web for somebody, see scout.py
 ASK_ABOUT_PERMITS = "It does not say if they sponsor work permits, so ask before you apply."
 YES_NO = ("yes", "no")
 
@@ -75,6 +86,16 @@ def without_private(me: dict) -> dict:
     return me | {"pay": me["pay"] | {"lowest": 0}, "deal_breakers": {k: v for k, v in me["deal_breakers"].items() if k not in PRIVATE}}
 
 
+def sent(me: dict) -> str:
+    """What the AI that was picked gets on the page when it reads real postings. What a chat gets besides is in IN_A_CHAT."""
+    model = me["reader"]["model"]
+    who = {"code": "Claude Code", "codex": "Codex", "claude": "Anthropic", "other": "The address you put into .env", "local": "The model on this computer"}[model]
+    what = join(["each posting it reads for you", "the questions about it", *(["your own words for the work"] if work_question(me) else []), "your rules in your own words"])
+    return f"{who} gets {what}, and nothing else about you." + (
+        "" if model in IN_A_CHAT else " Not your lowest pay, not your rules about pay, and not what you answered about a degree, a licence or a work permit.") + (
+        " What it gets stays on this computer." if model == "local" else "")
+
+
 def for_a_reader(me: dict) -> dict:
     """The answers a reader may know. The three private questions are asked for everybody and in the same way, so neither a question nor
     the list tells what this person answered."""
@@ -82,14 +103,59 @@ def for_a_reader(me: dict) -> dict:
     return known | {"deal_breakers": known["deal_breakers"] | dict.fromkeys(PRIVATE, "tell me")}
 
 
+# ---------------------------------------------------------------- employers in mind, or a whole field
+def mind(me: dict) -> str:
+    """ "yes" when the person names the employers, "no" when the desk searches their field on job sites, or "both". Somebody who was never asked named them."""
+    return me.get("search", {}).get("mind", "yes")
+
+
+def named(me: dict) -> list:
+    """The employers whose job pages are read. With "no" it is nobody, also when some are still on the list."""
+    return [] if mind(me) == "no" else me["employers"]
+
+
+# ---------------------------------------------------------------- when the desk looks by itself
+ITSELF = "When it looks by itself"   # the name of its line in the panel
+
+
+def by_itself(me: dict) -> dict:
+    """How often, at what time and on which day. Never, for somebody who did not pick anything."""
+    return me.get("by_itself") or {"often": "never", "at": "07:00", "day": "Monday"}
+
+
+def somebody_reads(me: dict) -> bool:
+    """Did the person pick an AI in Set up?"""
+    return me["reader"]["model"] != "none"
+
+
+def reads_by_itself(me: dict) -> int:
+    """How many postings an AI may read in a look with nobody there. None, unless the person has said a number for exactly that, and for the AI that is picked now: somebody
+    who allowed a free one has not allowed one that costs money."""
+    one = by_itself(me)
+    return one.get("read", 0) if one["often"] != "never" and one.get("by") == me["reader"]["model"] and somebody_reads(me) else 0
+
+
+def when_by_itself(me: dict) -> str:
+    """ "every day at 07:00", and empty when it never does."""
+    one = by_itself(me)
+    often = {"never": "", "every day": "every day", "weekdays": "on weekdays", "once a week": f"every {one['day']}"}[one["often"]]
+    return often and f"{often} at {one['at']}"
+
+
+def and_by_itself(me: dict) -> str:
+    """The same behind a sentence about pressing a button."""
+    return f", and by itself {when_by_itself(me)}" if when_by_itself(me) else ""
+
+
 # ---------------------------------------------------------------- the setup in plain words
 def summary(me: dict, samples: bool = False) -> dict:
     """What the answers will do, line by line. Every line says what really happens, also when that is less than the
-    person asked for. `samples` is for the invented postings of today.py. Nobody reads the real ones on the page called Today,
-    whoever was picked. Claude reads them inside Claude Code, see claude.py."""
+    person asked for. `samples` is for the invented postings of today.py. The real ones are read on the page called Today by the AI that was picked, after a yes to a number, see
+    postings.py, and in a chat by Claude Code or Codex, see claude.py."""
     work, place, money, reader, asked = me["work"], me["place"], me["pay"], me["reader"], me["deal_breakers"]
     goal, now, model, limit = me["kinds"]["goal"], me["kinds"]["for_now"], reader["model"], reader["most_per_day"]
     free = reader["without_asking"]
+    can = model != "none" and not (model in USE and not limit)   # with a limit of $0 an AI that is paid for by use reads nothing
     reads = samples and (model == "local" or (model == "claude" and limit > 0))
     office, (home, shared) = join((w for w in place["ways"] if w != "remote"), "or"), home_of(place)
     where = [f"{office} in {place['city']}" + (f" or up to {place['distance']} away" if home else "") if place["city"]
@@ -110,8 +176,14 @@ def summary(me: dict, samples: bool = False) -> dict:
     if not samples:
         many = len(me["employers"])
         lines["Whose jobs it reads"] = (
-            f"The {f'{many} employers' if many > 1 else 'one employer'} you follow, each time you press the button on Today. It "
+            f"The {f'{many} employers' if many > 1 else 'one employer'} you follow, each time you press the button on Today{and_by_itself(me)}. It "
             "does not search anywhere else." if many else "Nobody's yet. Add an employer, or Today stays empty.")
+        if when_by_itself(me):
+            lines[ITSELF] = (
+                f"{first_up(when_by_itself(me))}. The scheduler of this computer starts it then. It sorts what comes in, writes it down and stops. It never applies, and "
+                f"{f'{TITLES[model]} reads up to {reads_by_itself(me):,} postings then' if reads_by_itself(me) else 'no AI reads anything'}. You change that on {'Today' if mind(me) == 'yes' else 'the Job board'}.")
+        if mind(me) != "yes":
+            lines["Job sites that suit your answers"] = ""   # its place in the panel. sites.panel() fills it in
     lines["Where"] = first_up("; ".join(where)) or "Pick at least one way of working."
     if office and not place["city"]:
         lines["How far"] = "You gave no city, so the distance is not checked."
@@ -129,20 +201,22 @@ def summary(me: dict, samples: bool = False) -> dict:
         ". Pay in another currency is shown and not compared." if other_money else "")
         if goal else "Mark at least one kind of job as your goal.")
     lines["Your For now list"] = first_up(", and ".join(x for x in (join(now), less) if x) or "nothing yet")
-    # With nobody reading, nobody answers these. They stay the person's own to check, and nothing is promised.
-    out, tell = (" it is ruled out.", " It tells you.") if reads else (" skip it.", "")
-    ask = [f"{work_question(me)} If no,{out}"] if work_question(me) else []
-    ask += [BREAKERS[k][0] + ((" If it says no," if k == "permit" else " If yes,") + out if v == "rule out" else tell)
-            for k, v in asked.items()]
-    if ask:
-        lines["What it asks about every job" if reads else "What you check yourself"] = ask
-    in_a_chat = model == "code" and not samples
-    lines["Leaves your computer"] = IN_CLAUDE_CODE if in_a_chat else "Nothing."
-    if me["employers"] and not samples:
-        services = sorted({boards.find(address).title for address in me["employers"]})
+    if samples and reads and checks(me, True):
+        lines["What it asks about every job"] = checks(me, True)
+    elif can and not samples and checks(me, True):
+        lines["What it asks about every posting it reads"] = checks(me, True)
+    elif checks(me):
+        lines["What you check yourself"] = checks(me)
+    in_a_chat = " ".join([sent(me), *([IN_A_CHAT[model]] if model in IN_A_CHAT else [])]) if can and not samples else ""
+    lines["Leaves your computer"], asked_for = in_a_chat or "Nothing.", ""
+    if named(me) and not samples:
+        services = sorted({boards.find(address).title for address in named(me)})
         see = "each see the ones on their own pages" if len(services) > 1 else "sees the ones on its own pages"
+        asked_for = f"Which employers you ask for. {join(services)} {see}."
         lines["Leaves your computer"] = f"Only which employers you ask for. {join(services)} {see}. " + (
-            IN_CLAUDE_CODE if in_a_chat else "Your answers, your tracker and your memory stay here.")
+            in_a_chat or "Your answers, your tracker and your memory stay here.")
+    if mind(me) != "yes" and not samples:
+        lines["Never goes to a job site"] = ""   # its place too
     if model == "claude" and reads:
         lines["Leaves your computer"] = ("Each posting it reads, a few questions about it and your own words for the work."
                                          if work_question(me) else "Each posting it reads and a few questions about it.")
@@ -150,25 +224,41 @@ def summary(me: dict, samples: bool = False) -> dict:
         if kept:
             lines["Never leaves your computer"] = first_up(join(kept)) + "."
     if not samples:
+        looked = "" if mind(me) == "yes" else " last_look.json with what the job sites sent last,"
+        looked += " look_for_me.json with how the last look by itself went," if "by_itself" in me else ""
+        looked += " your_ai.json with how an AI did, once you try one," + (" spending.json with what was spent today," if model in USE else "")
+        looked += " claude_reading.json with the postings an AI can read, what it said about them and how many you said yes to today," if model != "none" else ""
+        looked += ' found_employers.json with what your AI found, once you press "Find more employers for me",' if model in SEARCHERS and can else ""
         lines["What it writes"] = ("Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the "
-                                   "job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about "
+                                   f"job pages said last,{looked} and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about "
                                    "you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it "
                                    "reads. A rule about pay is kept apart, in pay_rules.md.")
     quotes = " It has to quote the posting for every answer."
+    yes = f" It reads the ones on Today after you say yes to a number{f'. Up to {free:,} a day need no question' if free else ''}.{quotes}"
     filters = " The desk filters by title, place, kind of job and pay."
     lines["Who reads the postings"] = {
         "claude": (f"Claude, up to {pay.money(limit, 'USD')} a day." + quotes if reads else
                    "You do. With a limit of $0 a day, Claude reads nothing." + filters),
         "local": "A model on your own computer, for free." + quotes,
         "none": "You do." + filters,
+        "codex": "You do. This command can't ask Codex, and Try your AI in Set up can." + filters,
+        "other": "You do. This command can't ask another AI, and Try your AI in Set up can." + filters,
         "code": "You do. Claude Code reads real jobs, and not these invented ones." + filters}[model] if samples else {
-        "claude": "You do, for now. Claude with an API key can't read real jobs for you yet, so nothing is spent." + filters,
-        "local": "You do, for now. A model on your own computer can't read real jobs for you yet." + filters,
-        "none": "You do." + filters,
-        "code": (f"You do, on the page called Today. Open this folder in Claude Code and ask for your morning list, and Claude reads for you inside your own "
-                 f"plan. It asks first{f' when there are more than {free:,} to read' if free else ', every time'}." + filters)}[model]
+        **dict.fromkeys(USE, (f"{first_up(TITLES.get(model, ''))}, up to {pay.money(limit, 'USD')} a day.{yes}" if limit else f"You do. With a limit of $0 a day, {TITLES.get(model, '')} reads nothing.") + filters),
+        **{one: f"{first_up(TITLES[one])}, {how}.{yes}{filters}" for one, how in (("codex", "on your ChatGPT plan"), ("local", "for free"), ("code", "on your Claude plan"))},
+        "none": "You do." + filters}[model]
+    if model in IN_A_CHAT and not samples:
+        lines["Who reads the postings"] += f" You can also open this folder in {TITLES[model]} and ask for your morning list."
     lines["Each morning you see"] = f"Up to {reader['jobs_per_day']:,} job{'s' if reader['jobs_per_day'] > 1 else ''}" + (
         ", with or without posted pay." if money["show_unposted"] else ", and only ones that post their pay.")
+    if mind(me) != "yes" and not samples:
+        from . import sites   # it needs the towns and the titles from here, so it can't come first
+        lines |= sites.panel(me, asked_for, in_a_chat)
+    if model in TRIED and not samples:
+        lines["Leaves your computer"] += f' When you press the button under "Try your AI", the 27 invented postings go to {TRIED[model]}, and none of your answers do.'
+    if model in SEARCHERS and can and not samples:
+        lines["Leaves your computer"] += (f' When you press "Find more employers for me" on the Job board and say yes, your field, your titles and where you look go to {TRIED[model]}, for a search on '
+                                          "the web. Then the desk asks the job services about the employers it names.")
     return lines
 
 
@@ -179,20 +269,40 @@ def work_question(me: dict) -> str:
     return f"Is this what fills most of the day: {words}?" if words else ""
 
 
+# What an AI is told besides the question, so that a yes means the same to it as to the person. On 27 December 2026 three of them read the invented postings, and
+# "regular" and "weekends" were not clear enough. The panel in Set up shows the short questions, because those are for the person.
+CLEARER = {
+    "travel": "Regular means at least once a month. Once every few months is not regular.",
+    "shifts": "Only nights, Saturdays and Sundays count. A late evening or a late opening does not.",
+    "permit": "Yes means they do, no means they say they don't."}
+
+
+def checks(me: dict, reads: bool = False) -> list[str]:
+    """What there is to find out about every job, in the person's own terms. With nobody reading, nobody answers these. They stay the person's own to check, and nothing is promised."""
+    out, tell = (" it is ruled out.", " It tells you.") if reads else (" skip it.", "")
+    ask = [f"{work_question(me)} If no,{out}"] if work_question(me) else []
+    return ask + [BREAKERS[k][0] + ((" If it says no," if k == "permit" else " If yes,") + out if v == "rule out" else tell) for k, v in me["deal_breakers"].items()]
+
+
+def for_an_ai(me: dict) -> str:
+    """The same words of the person as in work_question(), for an AI. It takes a question about "most of the day" by the letter, and then a job that suits is lost."""
+    words = work_question(me).partition(": ")[2].removesuffix("?")
+    return (f"The person wants a job where most of the work is this: {words}. Is the main work in this posting of that kind, or close to it? "
+            "Go by the tasks it names, and quote the posting's own words for them, never the ones of this question. Answer no only when they are plainly another kind of work.") if words else ""
+
+
 def questions(me: dict) -> dict:
     """{name: (question, the answers it can have)}. Every question is about the posting. The only thing taken from the
     person is their own words for a good day's work. Their pay, name and town are not in here, and neither is whether
     an answer would rule a job out."""
     ask = {}
-    if work_question(me):
-        ask["work"] = (work_question(me), YES_NO)
+    if for_an_ai(me):
+        ask["work"] = (for_an_ai(me), YES_NO)
     ask["place"] = ("Is the work remote, hybrid or on site? Quote the words that also name the place.", WAYS)
-    ask["kind"] = ("What kind of job is it? Name every kind that fits.", tuple(KINDS))
+    ask["kind"] = ("What kind of job does it say it is? Name every one it calls itself, and only those. Do not work it out from the hours or from how long it lasts.", tuple(KINDS))
     ask["pay"] = ("Does it say what the job pays? Quote the amount with its currency and period.", YES_NO)
     for key in me["deal_breakers"]:
-        ask[key] = (BREAKERS[key][0], YES_NO)
-    if "permit" in ask:
-        ask["permit"] = (ask["permit"][0] + " Yes means they do, no means they say they don't.", YES_NO)
+        ask[key] = (" ".join(filter(None, (BREAKERS[key][0], CLEARER.get(key)))), YES_NO)
     return ask
 
 
@@ -204,14 +314,29 @@ _LEVELS = {"senior", "sr", "junior", "jr", "lead", "principal"}
 _WORD = re.compile(r"(?<![^\W_])[a-z](?:\+\+|#)(?!\w)|[^\W_]+")   # C, C++ and C# are three words, and "Designer #2" is two
 
 
-def _words(title: str) -> set:
+@functools.lru_cache(16384)
+def _one_by_one(title: str) -> tuple:
     """Designers and designer count as the same word."""
-    return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in _WORD.findall(title.lower())}
+    return tuple(w[:-1] if len(w) > 3 and w.endswith("s") else w for w in _WORD.findall(title.lower()))
 
 
-def has_words(title: str, words: str) -> bool:
-    """Does the title have every one of these words, in any order? Never when there is no word at all."""
-    return bool(_words(words)) and _words(words) <= _words(title)
+@functools.lru_cache(16384)
+def _words(title: str) -> frozenset:
+    return frozenset(_one_by_one(title))
+
+
+def has_words(title: str, words: str, side_by_side: bool = False) -> bool:
+    """Does the title have every one of these words, in any order? Never when there is no word at all. `side_by_side` wants them as they stand, with
+    nothing between them but senior, junior and lead."""
+    if not _words(words) <= _words(title) or not _words(words):
+        return False
+    wanted, there = _one_by_one(words), [word for word in _one_by_one(title) if word not in _LEVELS]
+    return not side_by_side or any(tuple(there[n:n + len(wanted)]) == wanted for n in range(len(there)))
+
+
+def needed(title: str) -> frozenset:
+    """The words of a title that a posting has to have. Senior, junior and lead make no difference, unless there is nothing else."""
+    return _words(title) - _LEVELS or _words(title)
 
 
 def title_problem(me: dict, title: str) -> str | None:
@@ -222,8 +347,7 @@ def title_problem(me: dict, title: str) -> str | None:
         if _words(skip) and _words(skip) <= have:
             return f"{skip} is a title you skip"
     for want in me["work"]["titles"]:
-        need = _words(want) - _LEVELS or _words(want)
-        if need and need <= have:
+        if needed(want) and needed(want) <= have:
             return None
     return NOT_YOURS
 
@@ -256,9 +380,16 @@ def _where(spot: dict, said: dict | None) -> dict:
     listed, listed_towns, shared = find_place(", ".join(filter(None, (spot["words"], spot["country"]))), listing=True)
     if spot["country"]:
         listed, listed_towns = [spot["country"]], [t for t in listed_towns if t.country == spot["country"]]
+    around = area(spot.get("area", ""))   # some job sites send a postcode
+    if around:
+        listed_towns, shared = with_postcode(spot["words"], around), ""
+    if spot.get("at"):   # and some a point on the map
+        listed_towns, shared = at_a_point(spot["words"], spot["country"], tuple(spot["at"])), ""
     way = said["answer"] if said else spot["way"]
     # "Fully remote, and twice a year you visit us in Dublin" is no job in Ireland, so a remote job only goes by the countries.
     countries, towns, _ = find_place(said["quote"], near=None if way == "remote" else tuple(listed)) if said else Place([], [])
+    if towns:   # the town of the listing counts too when the posting names it beside others
+        towns = [*towns, *(t for t in listed_towns if flat(t.name) in flat(said["quote"]) and t.at not in {one.at for one in towns})]
     at = _names(towns) if {t.at for t in towns} - {t.at for t in listed_towns} else listing
     if not countries:
         countries, towns = listed, listed_towns
@@ -275,11 +406,39 @@ def _where(spot: dict, said: dict | None) -> dict:
     if differs or no:   # what it says no to is only to be seen in its own words
         words = f"{stop(words)} The listing says " + (f'"{spot["words"]}"' if no else listing)
     return {"way": way, "countries": countries, "towns": towns, "spot": at, "named": named, "words": words, "more": more,
-            "shared": shared, "no": no}
+            "shared": shared, "no": no, "around": None if towns else around}
+
+
+def _too_far(mine: dict, around, unknown: str) -> str:
+    """A town the desk does not know, when even the nearest corner of its postcode area is too far away. Empty when that is not sure."""
+    home, (limit, unit) = home_of(mine)[0], mine["distance"].split()
+    if not home or distance(home, around.town, unit) <= float(limit) + around.miles * (1.609344 if unit == "km" else 1):
+        return ""
+    return (f"{unknown or 'It'} has a postcode of {around.town.name}, which is {_about(distance(home, around.town, unit), unit)} from {mine['city']} in a "
+            "straight line")
+
+
+def _open_to(me: dict, spot: dict) -> dict:
+    """A remote job from a site that says from which countries one can work. When it names none, that is anywhere."""
+    mine, there = me["place"], spot["open"]
+    wanted = [c for c in (mine["country"], *mine["also"]) if not there or c in there]
+    words, problem = "Remote, from anywhere", None
+    if wanted and there:
+        words = f"Remote in {the(wanted[0])}" + ("" if spot["words"] == the(wanted[0]) else f". The listing says {spot['words']}")
+    elif there:
+        words = f"Remote in {spot['words']}"
+        problem = f"It is only open to people in {spot['words']}" + (f", and {the(mine['country'])} is not one of them" if spot["words"][:1].isdigit() else "")
+    if not problem and "remote" not in mine["ways"] and not set(wanted) & set(mine["also"]):
+        problem = f"It is remote, and you asked for {join(mine['ways'], 'or') or 'none of the three ways of working'}"
+    at = {"way": "remote", "countries": there, "towns": [], "spot": "", "named": "", "words": words, "more": "", "shared": "", "no": [], "around": None}
+    return {"problem": problem, "words": words, "doubt": None, "abroad": [], "spot": f"remote in {spot['words']}", "at": at,
+            "country": there[0] if len(there) == 1 else ""}
 
 
 def _look(me: dict, spot: dict, said: dict | None) -> dict:
     """One place of a job, and whether it suits this person."""
+    if "open" in spot and not (said and (said["answer"] != "remote" or find_place(said["quote"], near=None).countries)):
+        return _open_to(me, spot)   # a posting that was read and names a country, or a place to come to, is believed before that
     mine, at = me["place"], _where(spot, said)
     way, countries, towns, spot, words = at["way"], at["countries"], at["towns"], at["spot"], at["words"]
     asked_for = join(mine["ways"], "or") or "none of the three ways of working"
@@ -306,6 +465,8 @@ def _look(me: dict, spot: dict, said: dict | None) -> dict:
         doubt = "It does not say where the job is."
     elif not mine["city"]:
         doubt = "You gave no city, so the distance is not checked."
+    elif at["around"] and (beyond := _too_far(mine, at["around"], spot)):
+        problem = beyond
     elif not at["more"] and not towns:
         doubt = f"It names no town, only {at['named']}, so see where you would work."
     else:
@@ -382,6 +543,11 @@ def _kinds(words: str, contract: str = r"(?!)") -> list:
     return [k for k in KINDS if _KIND[k].search(_NOT_KIND[k].sub(" ", words)) or (k == "contract" and re.search(contract, words, re.I))]
 
 
+def kinds_of(words: str) -> list:
+    """The kinds of job in a field that holds nothing else."""
+    return _kinds(words, _CONTRACT)
+
+
 def _kinds_in(sentences: list) -> list:
     """The kinds of job a text gives this job. A few words that only say "Full time, with benefits" count too."""
     about = [s for s in sentences if not _AN_ASIDE.search(s)]
@@ -430,6 +596,8 @@ def _believe(job: dict, answers: dict) -> tuple[dict, list[str]]:
             wins(join(ways, "or"), "place")
         elif named and listed and not named & listed:
             wins(job["location"], "place")
+    if "kind" in counts:   # "a full time, fixed term contract" is both, also when the answer has only one of them
+        counts["kind"] = counts["kind"] | {"answer": ", ".join(k for k in KINDS if k in counts["kind"]["answer"] or k in _kinds(counts["kind"]["quote"]))}
     kinds = _kinds(job.get("employment_type", ""), _CONTRACT)
     if "kind" in counts and kinds and set(kinds) != {k for k in KINDS if k in counts["kind"]["answer"]}:
         wins(join(KINDS[k] for k in kinds), "kind")
@@ -460,6 +628,8 @@ def decide(me: dict, job: dict, answers: dict | None = None) -> dict:
          "list": "main", "because": "", "why": "", "place": "", "kind": "", "pay": "", "facts": [], "check": [],
          "unsure": False, "also": [], "read": answers is not None, "pays": "", "new": job.get("new", False),
          "suits": [], "amount": None,   # the places that suit, and the pay as it was read, for the rules a person agreed to
+         "site": job.get("site", ""), "there": job.get("there", ""), "closes": job.get("closes", ""), "full": job.get("full", True),   # see sites.py
+         "spots": job.get("spots") or [], "near": "", "also_on": [],   # the close name it goes by, and the other places with the same job
          "against": [], "last": False}   # where the posting beat the listing, and whether a rule put this job after the others
 
     def out(because: str, why: str) -> dict:
@@ -496,7 +666,8 @@ def decide(me: dict, job: dict, answers: dict | None = None) -> dict:
     if later:
         v |= {"list": "now", "because": "kind", "why": f"It is {join(later)}"}
     if not kinds:
-        v["check"].append("It does not say what kind of job it is.")
+        v["kind"] = job.get("contract", "") or ""   # a job site has words of its own, like Permanent, and what they leave open is said once for the site
+        v["check"] += [] if v["kind"] or job.get("contract", "") is None else ["It does not say what kind of job it is."]   # None is for a site that never does
         if not goal:
             v |= {"list": "now", "because": "kind", "why": "You have not marked a kind of job as your goal"}
 
@@ -536,6 +707,15 @@ def decide(me: dict, job: dict, answers: dict | None = None) -> dict:
     return v
 
 
+def near(me: dict, job: dict, answers: dict | None = None) -> dict:
+    """The verdict on a job from a job site. When its title is none of the person's titles, a name that is close to one of them will do. Then it goes
+    through every other check as if that name was a title, and says which one it is. A title to skip wins over a close name too."""
+    v = decide(me, job, answers)
+    if (v["because"], v["why"]) == ("title", NOT_YOURS) and (name := close.called(me["work"]["titles"], job["title"])):
+        return decide(me | {"work": me["work"] | {"titles": [name]}}, job, answers) | {"near": name}
+    return v
+
+
 def worth_reading(me: dict, job: dict) -> bool:
     """Title and place are checked by code first, so a model only reads what could fit. When the listing is in the wrong
     place, the posting is still read if it talks about remote work or names the person's own town, because the posting
@@ -556,8 +736,50 @@ def one_job(v: dict) -> tuple:
     return v["employer"], title_key(v["title"]), v["kind"]
 
 
+def _places(v: dict) -> frozenset | None:
+    """Where a job is, to tell it from another one with the same title. None when that is not sure."""
+    found = set()
+    for spot in v["spots"]:
+        if "open" in spot:
+            found.add(("remote", frozenset(spot["open"])))
+            continue
+        at = _where(spot, None)
+        if at["shared"] or not (at["countries"] if at["way"] == "remote" else at["towns"]):
+            return None
+        found |= {("remote", frozenset(at["countries"]))} if at["way"] == "remote" else {t.at for t in at["towns"]}
+    return frozenset(found) or None
+
+
+def once(own: list[dict], found: list[dict]) -> list[dict]:
+    """The same job from two places is one job: the same employer, the same title and the same town. When in doubt they stay two. The posting on
+    the job page of an employer the person follows wins, then the site that comes first in the list of sites, and the other places are kept with it
+    under "also_on". Two postings from one place are never one job here."""
+    same, also, dropped = {}, {}, set()
+    for v in (*own, *found):
+        if v["employer"]:
+            same.setdefault((flat(v["employer"]), title_key(v["title"])), []).append(v)
+    for ones in same.values():
+        for n, v in enumerate(ones) if len({one["site"] for one in ones}) > 1 else ():
+            if v["key"] in dropped or not (at := _places(v)):
+                continue
+            others = {}   # one from every other place at most, so that two wards with the same job stay two
+            for other in ones[n + 1:]:
+                if other["key"] not in dropped and other["site"] not in (v["site"], *others) and _places(other) == at:
+                    others[other["site"]] = {"site": other["site"], "there": other["there"], "url": other["url"]}
+                    dropped.add(other["key"])
+            if others:
+                also[v["key"]] = list(others.values())
+    return [v | {"also_on": also.get(v["key"], [])} for v in (*own, *found) if v["key"] not in dropped]
+
+
 def pick(me: dict, verdicts: list[dict]) -> tuple[list, list]:
-    """Today's list and what did not fit on it. The main list goes first. In each, the jobs whose place is sure to suit come
+    """Today's list and what did not fit on it."""
+    fits, most = in_order(verdicts), me["reader"]["jobs_per_day"]
+    return fits[:most], fits[most:]
+
+
+def in_order(verdicts: list[dict]) -> list[dict]:
+    """Every job that fits. The main list goes first. In each, the jobs whose place is sure to suit come
     before the ones to check, and the newest first. What is new since the reading before comes before everything else there. A
     job that was posted once for every town takes one place, and the others are kept with it under "also". One that a rule of the person
     puts last comes after all others there."""
@@ -571,5 +793,4 @@ def pick(me: dict, verdicts: list[dict]) -> tuple[list, list]:
             jobs[same]["new"] &= v["new"]   # posted again for another town is not new
         else:
             jobs[same] = v | {"also": []}
-    fits, most = sorted(jobs.values(), key=lambda v: (v["list"] == "now", v["last"], not v["new"])), me["reader"]["jobs_per_day"]
-    return fits[:most], fits[most:]
+    return sorted(jobs.values(), key=lambda v: (v["list"] == "now", v["last"], not v["new"]))

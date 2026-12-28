@@ -10,4 +10,31 @@ The list of towns, desk/towns.txt
   GeoNames gives the data as it is, with no promise that it is right, and has nothing to do with Job desk.
 
 The typeface Jost, page/fonts
+  Copyright 2020 The Jost Project Authors, https://github.com/indestructible-type/Jost
   Licence: SIL Open Font License 1.1, in page/fonts/OFL.txt
+
+The jobs from job sites
+  Nothing of them is in this folder. When you tick a job site, the desk asks it from your own computer, names it on every job and links to it.
+  Teaching Vacancies: https://teaching-vacancies.service.gov.uk/. Contains public sector information licensed under the Open Government Licence v3.0.
+  https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+  NHS Jobs: https://www.jobs.nhs.uk/
+  Himalayas: https://himalayas.app/
+  Jobicy: https://jobicy.com/
+  Arbeitnow: https://www.arbeitnow.com/. It is free, and whoever wants to use it for a business has to ask first.
+  Reed: https://www.reed.co.uk/. Its terms come with the key, and nobody has read them for Job desk.
+  Adzuna: https://www.adzuna.com/. It allows a personal job search, and wants its name at every job and a list that is no older than a week.
+  USAJOBS: https://www.usajobs.gov/, a website of the United States Office of Personnel Management.
+  None of the eight has anything to do with Job desk. USAJOBS and the US government do not run it, pay for it or recommend it.
+
+The lists of employers and job sites, desk/packs.json and desk/look_yourself.json
+  Only names and addresses, put together for Job desk. The names belong to their owners, and Job desk has no tie to any of them.
+
+The four job services Greenhouse, Lever, Ashby and Workable
+  Nothing of them is in this folder. The desk asks them from your own computer for the open jobs of the employers you name.
+
+Packages for Python, listed in requirements.txt
+  Nothing of them is in this folder, and the page works without them. Only today.py, tests/test_desk.py and tests/break_it.py need them.
+  langchain, langchain-anthropic, langchain-openai and langgraph: MIT License
+  openai: Apache License 2.0
+
+The names Claude, ChatGPT, Codex, LM Studio and Ollama belong to the companies behind them. Job desk has nothing to do with any of those.

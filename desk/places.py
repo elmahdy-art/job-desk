@@ -2,6 +2,7 @@
 
     find_place("Toronto, ON", listing=True)         the countries, the towns, and a name that can mean several
     spots("Leeds, UK; Remote, Poland")              every place a listing names, each with its own way of working
+    area("IP")                                      the corner of the United Kingdom where the postcodes start with these letters
 
 Where the towns are, and which one is meant when several share a name, is in towns.py."""
 import functools
@@ -38,6 +39,7 @@ for _country, _states in _PLACES["states"].items():
 for _letters, _country in _WORLD["names"].items():
     _usual = _letters not in _LETTERS or _letters in _PLACES["two"].split()
     (_LETTERS if _usual else _SELDOM).setdefault(_letters, []).append((_country, ""))
+_AREAS = {letters: (name, int(miles)) for letters, name, miles in (re.fullmatch(r"(\w+) (.+) (\d+)", one).groups() for one in _PLACES["areas"].split(", "))}
 _NOT_ALONE = {towns.plain(word) for word in _PLACES["words"].split(", ")}
 
 
@@ -223,27 +225,63 @@ def _alone(names: list[str]) -> Place:
     return Place(list(dict.fromkeys(t.country for t in found)), found)
 
 
+# What stands between two towns of one row: "our Boston office, our Denver office or in Austin". IN with capitals is Indiana.
+_ROW = re.compile(r"(?:\s*\b(?i:offices?|hubs?|hq|area|campus|studio|site|locations?)\b)?\s*(?:,\s*(?:(?i:or|and)\b)?|[/&]|\b(?i:or|and)\b)\s*(?:(?:in|at|our|the)\b\s*)*")
+
+
+_ENDS = re.compile(r"\w{3}[.!?]$")   # a sentence, but not the one that would end in "St. Louis"
+
+
+def _a_name(words: str) -> bool:
+    """Whether this can begin a name in a sentence: with a capital, or with the number in 6th of October City."""
+    return words[:1].isupper() or words[:1].isdigit()
+
+
+def _belongs(name: str, town: towns.Town) -> bool:
+    """Whether this is the state or the country of the town before it, as in Buffalo, New York."""
+    known = _known(name)
+    return _there(town, [_PART[known]] if known in _PART else _LETTERS.get(name, [])) or town.country in (_NAMES.get(known) or [_SHORT.get(name)])
+
+
 def _in_sentence(text: str, near: tuple | None) -> Place:
     """What a sentence of a posting says. Letters, states and countries that are also a person's name can be anything there, so
-    they are not read, and a town counts only after a word like "in"."""
+    they are not read, and a town counts only after a word like "in", or in one row with such a town."""
     said = [_known(m[0]) for m in _NAMED.finditer(text)]
     lands = [_NAMES[name] for name in said if name in _NAMES and name not in _WORLD["two"]]
     countries = _settle(lands + [[_SHORT[m[0]]] for m in _SHORTS.finditer(_NAMED.sub("", text))])
-    words, found = re.findall(r"[^\s,;:()]+", text) if near is not None else [], []
+
+    def called(name: str, in_a_row: bool = False) -> towns.Town | None:
+        """The town with this name. New York and Washington alone are as much the states, and in a row with other towns they are the towns."""
+        some = towns.called(name) if _a_name(name) and (not _known(name) or in_a_row and name in ("New York", "Washington")) else ()
+        here = towns.own(name, [t for t in some if t.country in (countries or near)])
+        return towns.the_one(here) or (None if countries else towns.alone(towns.own(name, some)))
+
+    def row(rest: str, before: towns.Town) -> list:
+        """The other towns in one row with this one. A name the desk doesn't know is passed over, and a word without a capital ends the row."""
+        more, rest = [], re.split(r"(?<=\w{3})[.!?]\s", " ".join(re.sub(r"\bD\.\s?C\.", "DC", rest).split()))[0]
+        while (link := _ROW.match(rest)) and _a_name(rest := rest[link.end():]):
+            piece = re.split(r"[,;:()/&]|\s(?:or|and)\s", rest, maxsplit=1)[0]
+            names = (" ".join(piece.split()[:size]).rstrip(".!?") for size in range(4, 0, -1))
+            name = next((one for one in names if _belongs(one, before) or called(one, True)), "")
+            if name and not _belongs(name, before):
+                before = called(name, True)
+                more.append(before._replace(name=name))
+            rest = rest[len(name or piece):]
+        return more
+
+    words, found = list(re.finditer(r"[^\s,;:()/&]+", text)) if near is not None else [], []
     for n, word in enumerate(words):
-        if word.lower() not in ("in", "at", "near"):
+        if word[0].lower() not in ("in", "at", "near"):
             continue
         after = words[n + 1:n + 6]
-        after = after[1:] if after and after[0].lower() in ("our", "the", "central") else after
-        for size in range(min(4, len(after)), 0, -1):
-            name = " ".join(after[:size]).strip(".!?")
-            some = towns.called(name) if name[:1].isupper() and not _known(name) else ()
-            here = towns.own(name, [t for t in some if t.country in (countries or near)])
-            one = towns.the_one(here) or (None if countries else towns.alone(towns.own(name, some)))
-            if one:
-                found.append(one._replace(name=name))
+        after = after[1:] if after and after[0][0].lower() in ("our", "the", "central") else after
+        ends = next((n for n, one in enumerate(after, 1) if _ENDS.search(one[0])), 4)
+        for size in range(min(4, ends, len(after)), 0, -1):
+            name = " ".join(one[0] for one in after[:size]).strip(".!?")
+            if town := called(name):
+                found += [town._replace(name=name), *row(text[after[size - 1].end():], town)]
                 break
-    return Place(countries or list(dict.fromkeys(t.country for t in found)), found)
+    return Place(countries or list(dict.fromkeys(t.country for t in found)), _once(found))
 
 
 @functools.lru_cache(8192)
@@ -251,6 +289,43 @@ def find_place(text: str, listing: bool = False, near: tuple | None = ()) -> Pla
     """The countries and the towns named in a few words. `near` is for a sentence: the countries its listing names, or None when
     its towns don't matter."""
     return _in_listing(text) if listing else _in_sentence(text, near)
+
+
+class Area(NamedTuple):
+    town: towns.Town   # the biggest one where the postcodes start with the same letters
+    miles: int         # how far from it a town with these letters can be
+
+
+@functools.cache
+def area(letters: str) -> Area | None:
+    """The corner of the United Kingdom where the postcodes start with these letters."""
+    name, miles = _AREAS.get(letters, ("", 0))
+    return Area(_in_listing(f"{name}, United Kingdom").towns[0], miles) if name else None
+
+
+def with_postcode(text: str, around: Area) -> list:
+    """The towns in a listing that has a postcode too. The postcode is surer than the name: Newcastle, ST5 is near Stoke. A town that is not where its
+    postcode is is another one with the same name, so then nobody knows where it is."""
+    found = []
+    for name in _names_in(text):
+        near = [t for t in towns.called(name) if t.country == around.town.country and towns.distance(t, around.town, "miles") <= around.miles]
+        if one := towns.the_one(towns.own(name, near)):
+            found.append(one._replace(name=name))
+    return _once(found)
+
+
+NEARBY = 40   # km between a town and a job in it that the map puts somewhere else in the same place
+
+
+def at_a_point(text: str, country: str, point: tuple) -> list:
+    """The town in a listing that also says where on the map it is. The map is surer than the name, so of several towns with one name it is the near one.
+    A town the desk does not know gets its place from the map."""
+    here = towns.Town(bare(text).split(",")[0], country, "", point, 0, False)
+    for name in _names_in(text):
+        near = [t for t in towns.called(name) if t.country == country and towns.distance(t, here, "km") <= NEARBY]
+        if one := towns.the_one(towns.own(name, near)):
+            return [one._replace(name=name)]
+    return [here]
 
 
 def way_in(text: str) -> str:

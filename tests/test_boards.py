@@ -26,7 +26,7 @@ import fake_boards as fake  # noqa: E402
 from desk import boards, day, pay, places, profile, shape  # noqa: E402
 
 PAUSE = boards.PAUSE   # the real one. While the services are played it is 0
-GOOD = {"greenhouse": "thornwick", "lever": "pellbrook", "ashby": "harrowmere", "workable": "quillmarsh"}
+GOOD = {"greenhouse": "thornwick", "lever": "pellbrook", "lever-eu": "pellbrook", "ashby": "harrowmere", "workable": "quillmarsh"}
 
 
 def person(*titles: str, country: str = "United Kingdom", city: str = "Manchester", **more) -> dict:
@@ -70,6 +70,7 @@ class Addresses(unittest.TestCase):
                  "boards.greenhouse.io/thornwick"),
                 ("jobs.lever.co/pellbrook", "lever", "pellbrook", "jobs.lever.co/pellbrook"),
                 ("  http://JOBS.lever.co/pellbrook/00c1/apply#x ", "lever", "pellbrook", "jobs.lever.co/pellbrook"),
+                ("https://jobs.eu.lever.co/pellbrook/00c1", "lever-eu", "pellbrook", "jobs.eu.lever.co/pellbrook"),
                 ("<https://jobs.ashbyhq.com/harrow.mere_2/00c2/application>", "ashby", "harrow.mere_2", "jobs.ashbyhq.com/harrow.mere_2"),
                 ("https://jobs.ashbyhq.com/Harrowmere%20Studio", "ashby", "Harrowmere Studio", "jobs.ashbyhq.com/Harrowmere%20Studio"),
                 ("https://apply.workable.com/quillmarsh/j/0A1B2C3D4E/", "workable", "quillmarsh", "apply.workable.com/quillmarsh")):
@@ -83,10 +84,9 @@ class Addresses(unittest.TestCase):
                 ("https://careers.example.org/jobs", "I can't read careers.example.org"),
                 ("https://careers.example.org/jobs?gh_jid=12", "a job on Greenhouse and does not hold its name"),
                 ("https://apply.workable.com/j/0A1B2C3D4E", "open it in your browser"),
-                ("https://jobs.lever.co/", "names no employer"), ("https://boards.greenhouse.io/embed/job_board", "names no employer"),
+                ("https://jobs.lever.co/", "names no employer"), ("https://jobs.eu.lever.co/", "names no employer"), ("https://boards.greenhouse.io/embed/job_board", "names no employer"),
                 ("https://uk.linkedin.com/jobs/view/1", "never reads LinkedIn"), ("indeed.com/cmp/x", "never reads Indeed"),
-                ("https://job-boards.eu.greenhouse.io/thornwick", "European pages of Greenhouse"),
-                ("https://jobs.eu.lever.co/pellbrook", "European pages of Lever")):
+                ("https://job-boards.eu.greenhouse.io/thornwick", "European pages of Greenhouse")):
             with self.subTest(typed), self.assertRaises(boards.BadAddress) as caught:
                 boards.find(typed)
             said = str(caught.exception)
@@ -104,7 +104,7 @@ class Addresses(unittest.TestCase):
             with self.subTest(typed), self.assertRaises(boards.BadAddress):
                 boards.find(typed)
         for address in boards.ASK.values():
-            self.assertRegex(address, r"^https://(boards-api\.greenhouse\.io|api\.lever\.co|api\.ashbyhq\.com|apply\.workable\.com)/")
+            self.assertRegex(address, r"^https://(boards-api\.greenhouse\.io|api\.(?:eu\.)?lever\.co|api\.ashbyhq\.com|apply\.workable\.com)/")
 
     def test_the_file_holds_every_employer_once(self):
         follow = ["jobs.lever.co/pellbrook/00c1", "https://boards.greenhouse.io/thornwick", "https://job-boards.greenhouse.io/Thornwick",
@@ -119,7 +119,8 @@ class Shapes(Asked):
     """Four services, four shapes, and one kind of job comes out."""
 
     def test_the_same_things_are_known_of_every_job(self):
-        want = {"greenhouse": ("Thornwick Foods", 17), "lever": ("Pellbrook", 5), "ashby": ("Harrowmere", 4),
+        self.four.jobs["lever-eu"]["pellbrook"] = self.four.jobs["lever"]["pellbrook"][:2]
+        want = {"greenhouse": ("Thornwick Foods", 17), "lever-eu": ("Pellbrook", 2),"lever": ("Pellbrook", 5), "ashby": ("Harrowmere", 4),
                 "workable": ("Quillmarsh Hotels", 3)}
         for service, (name, count) in want.items():
             with self.subTest(service):
@@ -131,6 +132,16 @@ class Shapes(Asked):
                     self.assertRegex(job["url"], "^https://")
                     self.assertTrue(job["location"])
                     datetime.date.fromisoformat(job["posted"])
+
+    def test_lever_in_europe_is_asked_at_its_own_address(self):
+        """An employer there is another one than the one with the same name on Lever's other pages."""
+        self.four.jobs["lever-eu"]["pellbrook"] = [fake.lever("Pflegekraft", "Hamburg", "DE", "onsite", "Pellbrook Hamburg looks after people.")]
+        ones = [boards.find(address) for address in ("https://jobs.eu.lever.co/pellbrook", "https://jobs.lever.co/pellbrook")]
+        self.assertEqual([[job["title"] for job in boards.read(one)["jobs"]][:1] for one in ones], [["Pflegekraft"], ["Staff Nurse"]])
+        self.assertEqual([(service, name) for service, name, _ in self.four.asked], [("lever-eu", "pellbrook"), ("lever", "pellbrook")])
+        self.assertEqual(({one.title for one in ones}, len({one.id for one in ones})), ({"Lever"}, 2))
+        self.assertRegex(boards.ASK["lever-eu"], r"^http://127")
+        self.assertEqual(self.decide(person("Pflegekraft", country="Germany", city="Hamburg"), "lever-eu", self.four.jobs["lever-eu"]["pellbrook"][0])["list"], "main")
 
     def test_the_day_is_the_day_it_was_posted_and_not_the_day_it_was_changed(self):
         for service, one in (("greenhouse", fake.greenhouse("Cook", "Leeds", days=400)), ("lever", fake.lever("Cook", "Leeds", "GB", "", days=400)),
@@ -323,7 +334,7 @@ class Trouble(Asked):
         lever = sorted(start for service, start, _ in seen if service == "lever")
         self.assertEqual(len(lever), 3)
         for one, after in zip(lever, lever[1:]):
-            self.assertGreaterEqual(after - one, 1)
+            self.assertGreaterEqual(after - one, 0.99)   # the clock of this test starts a hair later than the one of the desk
         self.assertLess(max(start for service, start, _ in seen if service != "lever") - lever[0], 0.9)
 
     def test_the_next_question_waits_for_the_answer_before_it(self):
@@ -370,7 +381,7 @@ class Trouble(Asked):
 
     def test_the_question_holds_nothing_about_the_person_or_the_desk(self):
         self.today(person("Staff Nurse", city="Salford", name="Zebulon", pay={"lowest": 34567}, employers=fake.ALL))
-        self.assertEqual(sorted((service, name) for service, name, _ in self.four.asked), sorted(GOOD.items()), "each is asked once")
+        self.assertEqual(sorted((service, name) for service, name, _ in self.four.asked), sorted(one for one in GOOD.items() if one[0] != "lever-eu"), "each is asked once")
         for _, _, headers in self.four.asked:
             self.assertEqual(set(headers), {"Accept-Encoding", "Host", "User-Agent", "Accept", "Connection"})
             self.assertEqual(headers["User-Agent"], "job-page-reader/1.0")
@@ -550,8 +561,9 @@ class Words(Asked):
             self.assertTrue(all(row["why"] or group["name"].startswith("Not one") for group in page["out"] for row in group["jobs"]))
 
     def test_it_says_that_nobody_has_read_them(self):
-        for model, words in (("none", "before you decide."), ("claude", "You picked Claude with an API key in Set up, and that can't read real jobs yet."),
-                             ("local", "it can't read real jobs yet."), ("code", "It reads when you open this folder there and ask for your morning list.")):
+        for model, words in (("none", "before you decide."), ("claude", "You picked Claude with an API key in Set up, and it reads after you say yes to a number."),
+                             ("local", "You picked a model on your own computer in Set up, and it reads after you say yes to a number."), ("codex", "You picked Codex in Set up, and it reads after you say yes to a number."),
+                             ("code", "You picked Claude Code in Set up, and it reads after you say yes to a number.")):
             page = self.today(person("Nurse", reader={"model": model, "most_per_day": 5}, deal_breakers={"travel": "rule out"}, employers=fake.ALL[1:2]))
             self.assertRegex(page["nobody"], "^Nobody has read these jobs. The desk only looked at the title, the place, the kind of job and the pay")
             self.assertTrue(page["nobody"].endswith(words), page["nobody"])

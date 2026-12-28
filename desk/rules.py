@@ -7,7 +7,7 @@
     heard(rules, job)             what those rules make of a job, once somebody has read its posting
     Rules(folder).all(me)         every rule there is
 
-The words are the rule. There are four sentences the desk can follow, and each time it reads the title, the distance, the pay or
+The words are the rule. There are five sentences the desk can follow, and each time it reads the title, the distance, the pay or
 the employer out of the words themselves. So a rule that somebody changed by hand does what it says now. Any other words are kept
 as a rule that only a reader can follow, and the desk never says that it follows them. The reader says what such a rule asks for and
 quotes the posting. What happens to the job is decided here.
@@ -36,9 +36,10 @@ BUILT_IN = (("An unfinished form is not an application.",   # tracker.NOT_YET, a
 # of its own first (shape.skim), so there it is not shown.
 WHEN_READ = ("When the listing and the posting disagree, believe the posting.", "Comes with the desk. It holds for every job that was read.")
 
-FOR_A_READER = ("In your own words, so only a reader can follow it. Nobody reads on this page, so here it does nothing. Claude goes by it when it "
-                "reads for you in Claude Code.")
-WITH_A_READER = "In your own words, so Claude goes by it for each posting it reads. For a job nobody has read it does nothing."
+FOR_A_READER = ("In your own words, so only a reader can follow it. Nobody reads on this page, so here it does nothing. Claude or Codex goes by "
+                "it when one of them reads for you in a chat.")
+ON_THE_PAGE = "In your own words, so your AI goes by it for each posting it reads. For a job nobody has read it does nothing."   # for somebody who picked one in Set up
+WITH_A_READER = "In your own words, so {} goes by it for each posting it reads. For a job nobody has read it does nothing."   # Claude or Codex, in a chat
 ASKED_FOR = ("away", "last", "show")   # what such a rule can ask for with one posting
 NAMES_MONEY = ("In your own words and about pay, so nobody can follow it: the desk only knows its own sentence about pay, and "
                "what you say about pay never goes to a reader.")
@@ -84,6 +85,11 @@ def _pay_words(amount: str) -> str:
 
 def _employer_words(name: str, address: str) -> str:
     return f"Don't show jobs from {name} ({address})."
+
+
+def _name_words(name: str) -> str:
+    """For an employer that was only seen on a job site, so there is no job page to go by. The quote marks tell it from words like "jobs from agencies"."""
+    return f'Don\'t show jobs from the employer "{name}".'
 
 
 def _title(title: str, me: dict) -> Meaning | None:
@@ -141,10 +147,17 @@ def _employer(name: str, address: str, me: dict) -> Meaning | None:
                        "You don't follow this employer in Set up now."))
 
 
+def _name(name: str, me: dict) -> Meaning | None:
+    return Meaning("employer", lambda v: _same(v["employer"]) == _same(name),
+                   "It goes by the name, letter for letter, on every job site and on every job page. An employer that writes its name in another way "
+                   "is not caught.") if _same(name) else None
+
+
 SENTENCES = {   # the words between the brackets are what the desk goes by
     r'Skip jobs with the words "(.+)" in the title': _title,
     r"Skip jobs more than (\d+(?:\.\d+)?) (miles?|km) from (.+) in a straight line, unless they are remote": _far,
     r"Skip jobs that pay (.+) or less": _pay,
+    r'Don\'t show jobs from the employer "(.+)"': _name,
     r"Don't show jobs from (.+) \((\S+)\)": _employer,
 }
 
@@ -171,7 +184,7 @@ def understand(words: str, me: dict, from_pay: bool = False) -> Meaning:
         found = re.fullmatch(sentence + r"\.?", _straight(words), re.I)
         if found and (meaning := means(*found.groups(), me)):
             return meaning
-    return Meaning("", None, NAMES_MONEY if from_pay or names_money(words) else FOR_A_READER)
+    return Meaning("", None, NAMES_MONEY if from_pay or names_money(words) else ON_THE_PAGE if shape.somebody_reads(me) else FOR_A_READER)
 
 
 # ---------------------------------------------------------------- what was wrong with it?
@@ -219,6 +232,8 @@ def _suggest_pay(v: dict, me: dict) -> tuple[str, str]:
 
 
 def _suggest_employer(v: dict, me: dict) -> tuple[str, str]:
+    if v["site"]:
+        return (_name_words(v["employer"]), "") if v["employer"] else ("", "This job does not say who the employer is, so there is no name to go by.")
     address = next((one for one in me["employers"] if boards.find(one).id == v["board"]), "")
     return (_employer_words(v["employer"], address), "") if address else ("", "You don't follow this employer in Set up any more.")
 
@@ -229,14 +244,14 @@ def for_a_reader(rules: list[Rule]) -> list[Rule]:
     return [rule for rule in rules if rule.on and not rule.meaning.kind and not rule.private and not names_money(rule.words)]
 
 
-def _name(rule: Rule) -> str:
+def _asks(rule: Rule) -> str:
     """The name of the question about this rule. Other words are another question."""
     return "rule_" + hashlib.sha256(rule.words.encode("utf-8", "replace")).hexdigest()[:6]
 
 
 def questions(rules: list[Rule]) -> dict:
     """The same shape as shape.questions(): {name: (question, the answers it can have)}."""
-    return {_name(rule): (f'A rule in the words of the person who looks for work: "{shape.stop(rule.words)}" What does it ask for with this posting? Away '
+    return {_asks(rule): (f'A rule in the words of the person who looks for work: "{shape.stop(rule.words)}" What does it ask for with this posting? Away '
                           "means it leaves this job out, last means it puts it after the others, and show means they want to see something that is in "
                           "this posting. Quote the words of the posting that decide it.", ASKED_FOR) for rule in for_a_reader(rules)}
 
@@ -246,9 +261,9 @@ def heard(rules: list[Rule], v: dict) -> dict:
     the posting. An answer that is not sure moves nothing."""
     answers = v.get("answers") or {}
     for rule in for_a_reader(rules) if v["list"] != "out" else ():
-        if v["read"] and _name(rule) not in answers:   # it was read before there was this rule
+        if v["read"] and _asks(rule) not in answers:   # it was read before there was this rule
             v = v | {"facts": [*v["facts"], ("Your rule", f"{shape.stop(rule.words)} Not looked for yet in this posting")]}
-        said = answers.get(_name(rule), {"answer": "not stated"})
+        said = answers.get(_asks(rule), {"answer": "not stated"})
         because = f'{shape.stop(rule.words)} The posting says "{said.get("quote", "")}"'
         if said["answer"] == "away":
             return v | {"list": "out", "because": "rule", "why": f"Your rule: {because}", "was": v}

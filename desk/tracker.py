@@ -18,8 +18,9 @@ import datetime
 import io
 import re
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from . import boards, day, profile, shape
+from . import boards, day, profile, shape, sites
 
 FILE = "tracker.csv"
 COLUMNS = {"employer": "Employer", "title": "Title", "state": "State", "next": "What is due", "due": "Due", "proof": "Proof",
@@ -203,6 +204,16 @@ def _whose(employer: str, link: str) -> set:
         return {employer.casefold()}
 
 
+def _same_kind(e: dict, v: dict) -> bool:
+    """Is the row of a job about the same kind of job as this one? A row somebody wrote by hand may not say what kind it is, and then any kind will do. A
+    job site can have a word of its own there, like Permanent. That says nothing against Full time on another page, but on the same site it does say
+    something against Temporary."""
+    if profile.plain(e["kind"]) in ("", profile.plain(v["kind"] or NO_KIND)):
+        return True
+    own_word = any(words and words != NO_KIND and not shape.kinds_of(words) for words in (e["kind"], v["kind"]))
+    return own_word and urlsplit(e["link"]).hostname != urlsplit(v["url"]).hostname
+
+
 class Known:
     """The jobs the person decided on. A job that is posted again for another town is the same job, by the same rule that gives it
     one place on the list."""
@@ -211,16 +222,17 @@ class Known:
         self.mark, self.links, self.jobs = table.mark, {}, {}
         for e in table.entries()[0]:
             if e["link"]:
-                self.links.setdefault(e["link"], e)
+                self.links.setdefault(sites.lasting(e["link"]), e)
             for who in _whose(e["employer"], e["link"]):
                 self.jobs.setdefault((who, shape.title_key(e["title"])), []).append(e)
 
     def find(self, v: dict) -> dict | None:
-        """The row of this job. A row somebody wrote by hand may not say what kind of job it is, and then any kind will do."""
-        if v["url"] in self.links:
-            return self.links[v["url"]]
-        rows = [e for who in (v["employer"].casefold(), v["board"]) for e in self.jobs.get((who, shape.title_key(v["title"])), [])]
-        return next((e for e in rows if profile.plain(e["kind"]) in ("", profile.plain(v["kind"] or NO_KIND))), None)
+        """The row of this job. A job site has many employers, so there only the name says whose job it is, and a job without that name is nobody's."""
+        for link in map(sites.lasting, (v["url"], *(one["url"] for one in v.get("also_on", ())))):   # it may have come from another place on the day it was decided on
+            if link in self.links:
+                return self.links[link]
+        rows = [e for who in (v["employer"].casefold(), v["board"]) if who for e in self.jobs.get((who, shape.title_key(v["title"])), [])]
+        return next((e for e in rows if _same_kind(e, v)), None)
 
     def among(self, verdicts: list[dict]) -> dict:
         """{the key of a job: its row}, for every one of these that the person decided on."""
@@ -418,7 +430,7 @@ def _card(e: dict, today: datetime.date) -> dict:
         lines = [f"You said no on {day.on(e['added'])}."] if e["added"] else []
     elif e["state"] == STATES[-1]:
         lines.append(shape.stop(e["why"] or YOU_CLOSED))
-    return {"row": e["row"], "employer": e["employer"], "title": e["title"] or "A job without a title", "link": boards.link(e["link"]),
+    return {"row": e["row"], "employer": e["employer"], "title": e["title"] or "A job without a title", "link": boards.link(e["link"]), "site": sites.framed(boards.link(e["link"])),   # Adzuna wants its name at a job that leads there
             "job": e["job"], "state": e["state"], "lines": lines, "proof": _proof(e), "due": _due_words(e, today).strip(),
             "next": e["next"], "date": e["due"].isoformat() if e["due"] else "", "notes": e["notes"],
             "answers": {STATES[2]: e["where"], STATES[-1]: e["why"]}, "off": e["state"] in (*NOT_YET, NO)}

@@ -116,7 +116,9 @@ class Followed(unittest.TestCase):
                 meaning = rules.understand(words, person)
                 self.assertEqual((meaning.kind, meaning.takes), ("", None))
                 self.assertRegex(meaning.says, "^In your own words")
-                self.assertRegex(meaning.says, "Nobody reads on this page, so here it does nothing|nobody can follow it")
+                self.assertRegex(meaning.says, "your AI goes by it for each posting it reads. For a job nobody has read it does nothing|nobody can follow it")
+                if "nobody can" not in meaning.says:   # somebody who picked nobody hears that it does nothing
+                    self.assertEqual(rules.understand(words, person | {"reader": person["reader"] | {"model": "none"}}).says, rules.FOR_A_READER)
         for words, why in (("Skip jobs more than 10 miles from Nether Thistleby in a straight line, unless they are remote.", "does not know a town called Nether Thistleby"),
                            ("Skip jobs more than 10 miles from Newport in a straight line, unless they are remote.", "more than one Newport in the United Kingdom"),
                            ("Skip jobs that pay \u00a330,000 or less.", "does not say if that is for a year"), ("Skip jobs that pay 30,000 a year or less.", "which money"),
@@ -240,7 +242,7 @@ class Kept(unittest.TestCase):
         for words in ("No lifting of more than 50 pounds", "No more than 3 days a week on site", "Only with paid parental leave", "No unpaid internships",
                       "No payment processors", "At most one week a month away", "No shifts of twelve hours a day", "Skip jobs with PHP", "They have to pay attention to safety"):
             with self.subTest(words):
-                self.assertEqual(rules.understand(words, self.me).says, rules.FOR_A_READER)
+                self.assertEqual(rules.understand(words, self.me).says, rules.ON_THE_PAGE)
 
     def test_a_rule_that_began_with_the_pay_stays_private_in_any_words(self):
         """The person pressed "Pay is too low" and wrote something of their own that names no money at all."""
@@ -445,6 +447,7 @@ class Loop(test_page.Served):
         self.assertLess(len(self.fits(self.ask("today"))), len(before))
 
     def test_words_of_the_persons_own_are_kept_and_change_nothing(self):
+        self.save(answers("sam", employers=fake_boards.ALL, reader={"jobs_per_day": 9, "model": "none"}))
         job, before = self.no("Brand Designer", "Harrowmere"), self.fits()
         self.assertEqual(self.press("words", job, words="Skip agencies that hide the employer's name.")["says"], rules.FOR_A_READER)
         got = self.press("agree", job, words="Skip agencies that hide the employer's name.")

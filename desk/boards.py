@@ -6,18 +6,22 @@ no key and no account: Greenhouse, Lever, Ashby and Workable.
     read_all(boards)                              the same for many. One that fails never stops the others
 
 The four services are asked side by side. At one service the desk asks for one employer after the other, and never sooner than a second
-after the question before.
+after the question before, also when that one came from another program: the page, a look by itself and Claude Code take turns, see
+turns.py. Lever keeps the job pages of Europe at an address of their own, so it is in the lists below twice. sites.py asks whole job
+sites through the same few lines, see heard().
 
 A pasted address is never opened. Only the employer's name is taken out of it, and the service is asked for that name at
 the one address in ASK. The four answer in four shapes, and every job comes out of here in the same one."""
+import atexit
 import contextlib
 import datetime
 import html
 import http.client
 import json
+import os
 import re
 import ssl
-import threading
+import sys
 import time
 import traceback
 import urllib.error
@@ -27,24 +31,28 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import NamedTuple
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-from . import pay
+from . import pay, turns
 from .places import country, spots
 
 ASK = {
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{}/jobs?content=true",
     "lever": "https://api.lever.co/v0/postings/{}?mode=json",
+    "lever-eu": "https://api.eu.lever.co/v0/postings/{}?mode=json",
     "ashby": "https://api.ashbyhq.com/posting-api/job-board/{}?includeCompensation=true",
     "workable": "https://apply.workable.com/api/v1/widget/accounts/{}?details=true",
 }
-TITLES = {"greenhouse": "Greenhouse", "lever": "Lever", "ashby": "Ashby", "workable": "Workable"}
+TITLES = {"greenhouse": "Greenhouse", "lever": "Lever", "lever-eu": "Lever", "ashby": "Ashby", "workable": "Workable"}
 PAGES = {"boards.greenhouse.io": "greenhouse", "job-boards.greenhouse.io": "greenhouse", "jobs.lever.co": "lever",
-         "jobs.ashbyhq.com": "ashby", "apply.workable.com": "workable"}
-IN_EUROPE = {"job-boards.eu.greenhouse.io": "Greenhouse", "boards.eu.greenhouse.io": "Greenhouse", "jobs.eu.lever.co": "Lever"}
+         "jobs.eu.lever.co": "lever-eu", "jobs.ashbyhq.com": "ashby", "apply.workable.com": "workable"}
+IN_EUROPE = {"job-boards.eu.greenhouse.io": "Greenhouse", "boards.eu.greenhouse.io": "Greenhouse"}
 NEVER = {"linkedin": "LinkedIn", "indeed": "Indeed"}   # these two don't want to be read by a program
 PAUSE = 1.0             # seconds from one question to the next at the same service. Lever asks every program for this
 LONGEST = 20            # seconds for one employer
+PATIENCE = 120          # seconds to wait until another program has asked. Whoever waits longer than that does not ask at all
+WHOSE = ""              # only the tests change this: a played service has turns of its own, and nobody waits for the real one
 LARGEST = 60_000_000    # bytes from one employer. The largest answer seen so far has 12 million
-# Ashby and Workable refuse a program that does not say what it is. This says it, and nothing about who is asking.
+# Ashby and Workable refuse a program that does not say what it is. This says it, and nothing about who is asking. One job site wants the person's
+# mail address in its place, see sites._with_key().
 HEADERS = {"User-Agent": "job-page-reader/1.0", "Accept": "application/json"}
 NAMES = {}   # {(service, name in the address): the name}, for the employers in the starter packs. packs.py fills it
 
@@ -54,11 +62,31 @@ class BadAddress(ValueError):
 
 
 class NoAnswer(Exception):
-    """Why there are no jobs from an employer. `wrong` when the service says it doesn't know that employer."""
+    """Why there are no jobs from an employer. `wrong` when the service says it doesn't know that employer, and `key` when a job site does not take the
+    person's key."""
 
-    def __init__(self, why: str, wrong: bool = False):
+    def __init__(self, why: str, wrong: bool = False, key: bool = False):
         super().__init__(why)
-        self.wrong = wrong
+        self.wrong, self.key = wrong, key
+
+
+ODD = []   # the kind and the place of every problem nobody thought of. A look by itself has no window, so it writes them down, see byself.py
+
+
+def where(problem: BaseException) -> str:
+    """The kind of a problem and its place, and never its words."""
+    at = problem.__traceback__
+    while at.tb_next:
+        at = at.tb_next
+    return f"{type(problem).__name__} in {os.path.basename(at.tb_frame.f_code.co_filename)}, line {at.tb_lineno}"
+
+
+def unthought(problem: Exception) -> None:
+    """For a problem nobody thought of: its kind and where it happened, in the window the desk was started from. Its words are left out, because they can
+    hold an address with a key in it, or whatever a site has sent."""
+    if len(ODD) < 20:
+        ODD.append(where(problem))
+    print("".join(traceback.format_tb(problem.__traceback__)) + type(problem).__name__, file=sys.stderr)
 
 
 class Board(NamedTuple):
@@ -115,28 +143,47 @@ def find(typed: str) -> Board:
 
 # ---------------------------------------------------------------- asking
 class _StayThere(urllib.request.HTTPRedirectHandler):
-    """The question goes to the four addresses above and nowhere else, also when one of them points somewhere."""
+    """The question goes to an address the desk knows and nowhere else, also when that one points somewhere."""
 
     def redirect_request(self, *_):
         return None
 
 
 _ASKER = urllib.request.build_opener(_StayThere)
-_TURN, _LAST = {service: threading.Lock() for service in ASK}, {}   # who may ask a service now, and when it was asked last
+_over = 0.0   # when the pause after the last question of this program ends
 
 
 @contextlib.contextmanager
 def _in_turn(service: str):
-    """One question at a time for each service, whichever part of the desk asks, and a pause after each."""
-    with _TURN[service]:
-        while (left := _LAST.get(service, -PAUSE) + PAUSE - time.monotonic()) > 0:
+    """One question at a time for each service, whichever part and whichever program of the desk asks, and a pause after each. During the pause the turn
+    is free, so that somebody else is not kept waiting by a long list."""
+    global _over
+    turn, end = turns.shared(f"asking {WHOSE}{service}"), time.monotonic() + PATIENCE
+    while turn.take(max(0, end - time.monotonic())):
+        left = turn.numbers[0] + PAUSE - time.monotonic()   # more than the pause can only be a number from before the computer was started again
+        if 0 < left <= PAUSE:
+            turn.give()
             time.sleep(left)
-        _LAST[service] = time.monotonic()
-        yield
+            continue
+        try:
+            turn.put(0, time.monotonic())
+            _over = max(_over, time.monotonic() + PAUSE)
+            yield
+        finally:
+            turn.give()
+        return
+    raise TimeoutError
 
 
-def _ask(address: str, end: float) -> bytes:
-    with _ASKER.open(urllib.request.Request(address, headers=HEADERS), timeout=LONGEST / 2) as reply:
+@atexit.register
+def _wait_for_the_pause() -> None:
+    """The time of the last question is only known as long as some program knows it. So this one does not end before the second is over."""
+    time.sleep(max(0, _over - time.monotonic()))
+
+
+def _ask(address: str, end: float, kind: str = HEADERS["Accept"], headers: dict | None = None) -> bytes:
+    question = urllib.request.Request(address, headers=HEADERS | {"Accept": kind} | (headers or {}))
+    with _ASKER.open(question, timeout=LONGEST / 2) as reply:
         pieces, size = [], 0
         while piece := reply.read1(1 << 16):
             pieces.append(piece)
@@ -148,18 +195,33 @@ def _ask(address: str, end: float) -> bytes:
         return b"".join(pieces)
 
 
-def _heard(board: Board):
-    """What the service answers. Every way it can go wrong becomes a few plain words."""
-    title = board.title
+_TOO_OFTEN = re.compile(rb"(?:limits?|quota) (?:has been |have been |is |was )?(?:exceeded|reached)|too many requests|exceeded (?:\w+ ){0,4}(?:limit|quota)", re.I)
+
+
+def _asked_too_often(refused: urllib.error.HTTPError) -> bool:
+    """Some sites say this with the same number as for a wrong key. Nothing of their words goes any further than this yes or no."""
     try:
-        with _in_turn(board.service):
-            said = _ask(ASK[board.service].format(quote(board.name)), time.monotonic() + LONGEST)
-        return json.loads(said)
+        return refused.code == 429 or bool(_TOO_OFTEN.search(refused.read(4000)))
+    except (OSError, http.client.HTTPException, ValueError):
+        return False
+
+
+def heard(who: str, title: str, address: str, unknown: str, understand=json.loads, kind: str = HEADERS["Accept"], headers: dict | None = None,
+          wrong_key: tuple = ()):
+    """What a service or a job site answers to one question. Every way it can go wrong becomes a few plain words, and the address is in none of them.
+    `unknown` is what it means when it has nothing under that address, and `wrong_key` the numbers that mean that it does not take the key."""
+    try:
+        with _in_turn(who):
+            said = _ask(address, time.monotonic() + LONGEST, kind, *([headers] if headers else []))
+        return understand(said)
     except urllib.error.HTTPError as refused:
+        too_often = refused.code in wrong_key and _asked_too_often(refused)
         refused.close()
+        if refused.code in wrong_key and not too_often:
+            raise NoAnswer(f"{title} did not take your key", key=True) from None
         if refused.code in (404, 410):
-            raise NoAnswer(f'{title} has no job page under the name "{board.name}"', wrong=True) from None
-        if refused.code == 429:
+            raise NoAnswer(f"{title} {unknown}", wrong=True) from None
+        if refused.code == 429 or too_often:
             raise NoAnswer(f"{title} was asked too often and wants a pause, so try again later") from None
         what = "refused to answer" if refused.code in (401, 403) else "could not answer"
         raise NoAnswer(f"{title} {what} (it said {refused.code})") from None
@@ -316,7 +378,7 @@ def _workable(j: dict) -> dict:
                 employment_type=line(j.get("employment_type")), text=_text(j.get("description")))
 
 
-SHAPES = {"greenhouse": _greenhouse, "lever": _lever, "ashby": _ashby, "workable": _workable}
+SHAPES = {"greenhouse": _greenhouse, "lever": _lever, "lever-eu": _lever, "ashby": _ashby, "workable": _workable}
 
 
 # ---------------------------------------------------------------- the employer
@@ -339,8 +401,8 @@ def called(board: Board, texts: list[str]) -> str:
 
 def read(board: Board) -> dict:
     """The employer's name, its open jobs, and how many of them could not be read. Raises NoAnswer with the reason."""
-    got = _heard(board)
-    jobs = got if board.service == "lever" else got.get("jobs") if isinstance(got, dict) else None
+    got = heard(board.service, board.title, ASK[board.service].format(quote(board.name)), f'has no job page under the name "{board.name}"')
+    jobs = got if SHAPES[board.service] is _lever else got.get("jobs") if isinstance(got, dict) else None
     if not isinstance(jobs, list):
         raise NoAnswer(f"{board.title} sent something the desk can't read")
     said = jobs[0].get("company_name") if board.service == "greenhouse" and jobs and isinstance(jobs[0], dict) else (
@@ -365,8 +427,8 @@ def read_all(boards: list[Board], then, one_done=lambda: None) -> dict:
             return then(read(board))
         except NoAnswer as problem:
             return problem
-        except Exception:   # an answer nobody thought of. The window the desk was started from says what
-            traceback.print_exc()
+        except Exception as problem:   # an answer nobody thought of. The window the desk was started from says where
+            unthought(problem)
             return NoAnswer(f"{board.title} sent something the desk can't read")
 
     found, services = {}, {}

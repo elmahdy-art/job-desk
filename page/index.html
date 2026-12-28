@@ -19,6 +19,7 @@
   <nav aria-label="Parts of the desk">
     <a href="#setup" aria-current="page">Set up</a>
     <a href="#today">Today</a>
+    <a href="#board">Job board</a>
     <a href="#tracker">Tracker</a>
     <a href="#memory">Memory</a>
   </nav>
@@ -40,6 +41,11 @@
 
   <div class="cols" id="cols" hidden>
     <form id="form" autocomplete="off" spellcheck="false" novalidate>
+
+      <section class="sec">
+        <h2 id="mind">Do you have employers in mind?</h2>
+        <div class="pick" data-f="search.mind" role="radiogroup" aria-labelledby="mind"></div>
+      </section>
 
       <section class="sec">
         <h2>1. Your work</h2>
@@ -135,6 +141,8 @@
 
       <section class="sec">
         <h2>6. Employers you follow</h2>
+        <details class="folds" data-folds="employers" open>
+        <summary hidden></summary>
         <div class="f" data-f="employers">
           <label for="employer">Paste the address of an employer's job page</label>
           <div class="with-button">
@@ -150,6 +158,7 @@
           <p class="told"><span id="told" role="status"></span> <span id="told-far"></span></p>
           <ul class="follows" id="follows"></ul>
         </div>
+        </details>
       </section>
 
       <section class="sec">
@@ -173,6 +182,8 @@
             <input id="jobs" name="reader.jobs_per_day" type="text" inputmode="numeric">
           </div>
         </div>
+        <p class="hint takes" id="takes"></p>
+        <div class="try" id="try" hidden></div>
       </section>
 
       <div class="bar">
@@ -202,11 +213,13 @@
 
 <section data-view="today" hidden>
   <h1 tabindex="-1">Today's jobs, sorted by your answers.</h1>
-  <p class="lead">One press reads the job pages of every employer you follow. What fits comes first, and below it you see what was ruled out and why. A job's title opens the real posting in a new tab. Once you decide on a job, it leaves this list. Say why when a job is wrong, and the desk suggests a rule.</p>
+  <p class="lead" id="lead">One press reads the job pages of every employer you follow. What fits comes first, and below it you see what was ruled out and why. A job's title opens the real posting in a new tab. Once you decide on a job, it leaves this list. Say why when a job is wrong, and the desk suggests a rule.</p>
   <div class="go">
     <button class="btn" type="button" id="read">Get the open jobs</button>
     <p><span id="read-state" role="status"></span> <span id="read-far"></span></p>
   </div>
+  <div class="byself" data-itself="today" hidden></div>
+  <div class="try reading" id="reading" hidden></div>
   <p class="unseen" id="went" role="status"></p>
   <div class="cols">
     <div class="day" id="list"></div>
@@ -217,6 +230,48 @@
         <h2>What you check yourself</h2>
         <ul id="questions"></ul>
       </div>
+    </aside>
+  </div>
+</section>
+
+<section data-view="board" hidden>
+  <h1 tabindex="-1">Open jobs in your field, whoever posted them.</h1>
+  <p class="lead">For when you have no employer in mind. The desk asks whole job sites for your titles and sorts what they send by your answers. The best ones also go to Today.</p>
+  <div class="go" id="board-go" hidden>
+    <button class="btn" type="button" id="look-now">Look now</button>
+    <p><span id="board-state" role="status"></span> <span id="board-far"></span></p>
+  </div>
+  <div class="byself" data-itself="board" hidden></div>
+  <p class="hint" id="board-reads" hidden></p>
+  <p class="unseen" id="board-went" role="status"></p>
+  <div class="board-cols">
+    <aside class="side where" id="where" aria-labelledby="where-name" hidden>
+      <h2 id="where-name">Where it looks</h2>
+      <p class="hint" id="where-says"></p>
+      <ul class="sites" id="sites" data-f="search.sites"></ul>
+      <p class="hint" id="tick-says" role="status"></p>
+      <details id="left">
+        <summary>Left out, because they don't suit your answers</summary>
+        <div></div>
+      </details>
+      <details id="credits">
+        <summary>Links and credits</summary>
+        <div></div>
+      </details>
+    </aside>
+    <div class="day" id="openings"></div>
+    <aside class="side hiring" id="hiring" aria-labelledby="who-name" hidden>
+      <div id="who-part">
+        <h2 id="who-name"></h2>
+        <p class="hint" id="who-says"></p>
+        <ul class="who-list" id="who"></ul>
+      </div>
+      <div class="scout" id="scout" hidden></div>
+      <p class="unseen" id="scout-says" role="status"></p>
+      <section class="places" id="places" aria-labelledby="places-name" hidden>
+        <h2 id="places-name"></h2>
+        <div></div>
+      </section>
     </aside>
   </div>
 </section>
@@ -251,5 +306,22 @@
 </section>
 
 </main>
+
+<!-- "Look for me". It is on one of two pages, and its words come from the desk -->
+<template id="itself">
+  <div class="when">
+    <label data-f="by_itself.often"><span></span> <select></select></label>
+    <select data-f="by_itself.day" hidden></select>
+    <input type="time" data-f="by_itself.at" hidden>
+  </div>
+  <p class="hint"></p>
+  <div class="reads" hidden>
+    <label data-f="by_itself.read"><span></span> <input type="text" inputmode="numeric" autocomplete="off"></label>
+    <p class="hint"></p>
+  </div>
+  <p class="how"></p>
+  <div class="amiss" hidden></div>
+  <p class="done" role="status"></p>
+</template>
 </body>
 </html>

@@ -237,8 +237,8 @@ class Browser:
             pass
         if self.run.poll() is None:
             self.run.kill()
-            self.run.wait(10)
-        for _ in range(100):   # on Windows its helpers hold on to a few files for a moment longer
+            self.run.wait(60)   # on a busy computer it takes its time, and that says nothing about the desk
+        for _ in range(600):   # on Windows its helpers hold on to a few files for a moment longer, and on a busy computer for longer than that
             shutil.rmtree(self.home, ignore_errors=True)
             if not Path(self.home).exists():
                 break

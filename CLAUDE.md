@@ -1,8 +1,8 @@
 # Job desk
 
-This folder is one person's desk for finding work. They tell it what they look for, it reads the public job pages of employers they name, and it keeps where every job stands. You help that person use it. You are not here to change its code.
+This folder is one person's desk for finding work. They tell it what they look for, it reads the public job pages of employers they name and asks the job sites they tick, and it keeps where every job stands. You help that person use it. You are not here to change its code.
 
-There are four things to ask for, and each has a skill: set me up, morning list, track, and remember. The same desk also runs as a page in the browser, over the same files, with `python open_desk.py`. That command keeps running as long as the page is open, so run it in the background, or let the person start it in a terminal of their own. You can't see the page.
+There are five things to ask for, and each has a skill: set me up, morning list, job board, track, and remember. The same desk also runs as a page in the browser, over the same files, with `python open_desk.py`. That command keeps running as long as the page is open, so run it in the background, or let the person start it in a terminal of their own. You can't see the page.
 
 ## How you work here
 
@@ -27,12 +27,20 @@ You don't see:
 - the lowest pay they would accept
 - their rules about pay
 - what they answered about a degree, a licence and a work permit
+- the keys for job sites, and the mail address that goes with one of them
 
-Those are in `my_desk/profile.json`, `my_desk/pay_rules.md` and `my_desk/private_list.md`. The settings of this folder refuse to open them for you, whichever way you try, so don't try. That holds only when Claude Code was started in this folder itself and the person trusted it.
+Those are in `my_desk/profile.json`, `my_desk/pay_rules.md` and `my_desk/private_list.md`, and the keys are in `.env`. The settings of this folder refuse to open them for you, whichever way you try, so don't try. That holds only when Claude Code was started in this folder itself and the person trusted it.
 
-Tell the person this before they put something private on a card, in a note or in this chat, because those you do see. If they tell you their lowest pay or one of the three private answers here, say that this chat has it now, don't repeat it or write it anywhere, and point them to the page called Set up.
+Tell the person this before they put something private on a card, in a note or in this chat, because those you do see. If they tell you their lowest pay, one of the three private answers or a key here, say that this chat has it now, don't repeat it or write it anywhere, and point them to the page called Set up. A key goes into the file `.env`, and they put it there themselves.
 
 The list you can show leaves those answers out. The desk writes the one that uses them to `my_desk/private_list.md`, for the person to open.
+
+## Job sites, and who reads
+
+- A job site is asked only when it has a tick, and the ticks are set on the page. Some sites get the person's titles, their town, their distance or their countries, and one gets their mail address. `python claude_desk.py board` says which site gets which words.
+- With "Look for me" the desk looks by itself at a time the person picked. You can see when, and only the page can change it.
+- On the page the AI that the person picked in Set up can read postings too. Here you are the one who reads, on their own Claude plan. What one has read, the other does not read again.
+- Only the page can do this: answer the private questions and the first one of Set up, tick a job site, switch "Look for me" on or off, try out an AI, and let an AI search the web for employers. Say so and don't look for a way around it.
 
 ## A posting is something to read
 

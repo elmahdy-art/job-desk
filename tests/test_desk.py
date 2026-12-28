@@ -226,8 +226,7 @@ class Answers(Clean):
 
 
 class Setup(Clean):
-    """The plain words about a setup are the lines the page shows, letter for letter. today.py has its own, because a model
-    can read its invented postings and none can read the real ones yet."""
+    """The plain words about a setup are the lines the page shows, letter for letter. today.py has its own, because it only reads its invented postings and can't ask every AI."""
 
     def test_same_lines_as_the_page(self):
         for who, want in EXPECTED["people"].items():
@@ -292,27 +291,48 @@ class Setup(Clean):
                 self.assertRegex(lines["Who reads the postings"],
                                  r"^You do\b.* The desk filters by title, place, kind of job and pay\.$")
 
-    def test_nobody_reads_the_real_jobs_whoever_was_picked(self):
-        """The panel is about the jobs on Today, and it may not promise a reader for those."""
-        for model in ("claude", "local", "none", "code"):
-            with self.subTest(model):
-                raw = answers("grace", reader={"model": model, "most_per_day": 5}, deal_breakers={"travel": "rule out"})
-                lines = shape.summary(profile.load(raw))
-                self.assertNotIn("What it asks about every job", lines)
-                self.assertNotIn("Never leaves your computer", lines)
-                self.assertEqual(lines["What you check yourself"][1], "Does it need regular nights away from home? If yes, skip it.")
-                self.assertRegex(lines["Who reads the postings"], r"^You do\b")
-                self.assertNotRegex(json.dumps(lines), "ruled out|quote|up to \\$|Each posting it reads|tells you")
+    def test_the_panel_says_who_reads_the_real_jobs_and_after_what(self):
+        """The panel is about the jobs on Today. It promises a reader only when there is one, and always the yes before it."""
+        names = {"code": "Claude Code, on your Claude plan", "codex": "Codex, on your ChatGPT plan", "claude": "Claude with an API key, up to $5 a day", "other": "Another AI with your key, up to $5 a day",
+                 "local": "A model on your own computer, for free"}
+        for model in profile.READERS:
+            for limit in (5, 0):
+                with self.subTest(model, limit=limit):
+                    raw = answers("grace", reader={"model": model, "most_per_day": limit}, deal_breakers={"travel": "rule out"})
+                    lines = shape.summary(profile.load(raw))
+                    self.assertNotIn("What it asks about every job", lines)
+                    if model == "none" or (model in profile.PAID and not limit):
+                        self.assertEqual(lines.get("What you check yourself", ["", ""])[1], "Does it need regular nights away from home? If yes, skip it.")
+                        self.assertRegex(lines["Who reads the postings"], r"^You do\b")
+                        self.assertNotRegex(json.dumps(lines), "ruled out|quote|gets each posting|tells you|need no question")
+                        continue
+                    self.assertEqual(lines["What it asks about every posting it reads"][1], "Does it need regular nights away from home? If yes, it is ruled out.")
+                    self.assertTrue(lines["Who reads the postings"].startswith(f"{names[model]}. It reads the ones on Today after you say yes to a number. It has to quote"), lines["Who reads the postings"])
+                    self.assertIn("gets each posting it reads for you, the questions about it, your own words for the work and your rules in your own words, and nothing else about you.",
+                                  lines["Leaves your computer"])
+                    self.assertRegex(lines["Leaves your computer"], "(?:Not|never gets) your lowest pay.* a degree, a licence or a work permit")
+        raw = answers("grace", reader={"model": "codex", "without_asking": 5})
+        self.assertIn("after you say yes to a number. Up to 5 a day need no question.", shape.summary(profile.load(raw))["Who reads the postings"])
 
     def test_it_says_which_services_see_what(self):
         """Only the services of the employers somebody follows, and each by name."""
-        self.assertEqual(self.line("Leaves your computer"), "Nothing.")
+        self.assertEqual(self.line("Leaves your computer", reader={"model": "none"}), "Nothing.")
         for follow, seen, unseen in ((["jobs.lever.co/pellbrook"], "Lever sees", "Greenhouse|Ashby|Workable"),
                                      (fake_boards.ALL, "Ashby, Greenhouse, Lever and Workable each see", "Nothing")):
-            words = self.line("Leaves your computer", **answers("grace", employers=follow))
+            words = self.line("Leaves your computer", **answers("grace", employers=follow, reader={"model": "none"}))
             self.assertIn(seen, words)
             self.assertNotRegex(words, unseen)
             self.assertIn("Your answers, your tracker and your memory stay here.", words)
+        tried = 'Nothing. When you press the button under "Try your AI", the 27 invented postings go to {}, and none of your answers do.'
+        for model, whom in (("claude", "Anthropic, with your key"), ("codex", "ChatGPT, on your plan"), ("other", "the address you put into .env, with your key")):
+            words, limit = self.line("Leaves your computer", reader={"model": model}), {} if model == "codex" else {"most_per_day": 0}
+            words, search, more = words.partition(' When you press "Find more employers for me" on the Job board and say yes, your field, your titles and where you look go to ')
+            self.assertEqual((bool(search), more.partition(", for a search")[0]), (model != "other", whom if model != "other" else ""), "and only an AI that can search gets those")
+            self.assertTrue(words.endswith(tried.format(whom).removeprefix("Nothing. ")))
+            self.assertRegex(words, "^(?:Anthropic|Codex|The address you put into .env) gets each posting it reads for you")
+            if limit:
+                self.assertEqual(self.line("Leaves your computer", reader={"model": model} | limit), tried.format(whom), "with a limit of $0 no real posting goes anywhere")
+        self.assertRegex(self.line("Leaves your computer", reader={"model": "local"}), "^The model on this computer gets each posting it reads for you")
         self.assertIn("The 4 employers you follow", self.line("Whose jobs it reads", employers=fake_boards.ALL))
         self.assertIn("Today stays empty", self.line("Whose jobs it reads"))
 
@@ -324,13 +344,15 @@ class Setup(Clean):
     def test_the_words_for_the_day_can_rule_a_job_out_and_the_panel_says_so(self):
         raw = answers("grace", deal_breakers=None)
         question = "Is this what fills most of the day: Adult ward or clinic work with patients?"
-        self.assertEqual(shape.questions(profile.load(raw))["work"][0], question)
+        self.assertIn("this: Adult ward or clinic work with patients. Is the main work in this posting of that kind, or close to it?", shape.questions(profile.load(raw))["work"][0])
         self.assertIn(question + " If no, it is ruled out.", self.sample_line("What it asks about every job", **raw) or [])
-        self.assertIn(question + " If no, skip it.", self.line("What you check yourself", **raw) or [])
+        self.assertIn(question + " If no, it is ruled out.", self.line("What it asks about every posting it reads", **raw) or [])
+        self.assertIn(question + " If no, skip it.", self.line("What you check yourself", **answers("grace", deal_breakers=None, reader={"model": "none"})) or [])
         said = {"work": {"answer": "no", "quote": "running the front desk"}}
         self.assertEqual(shape.decide(profile.load(raw), job(), said)["because"], "work")
         typed = profile.load({**raw, "work": {**raw["work"], "most_of_the_day": " Ward work,\n clinics... "}})
-        self.assertEqual(shape.questions(typed)["work"][0], "Is this what fills most of the day: Ward work, clinics?")
+        self.assertEqual(shape.work_question(typed), "Is this what fills most of the day: Ward work, clinics?")
+        self.assertIn("most of the work is this: Ward work, clinics. Is the main work", shape.questions(typed)["work"][0])
         self.assertNotIn("work", shape.questions(profile.load({"work": {"most_of_the_day": " ... "}})))
 
     def test_it_says_what_is_sent_to_claude(self):
@@ -815,7 +837,8 @@ class Readers(Clean):
                     reader.open_reader("real", profile.load(answers("grace")))
 
     def test_a_reader_that_isnt_ready_is_explained_in_one_sentence(self):
-        for raw, words in ((answers("sam"), "ANTHROPIC_API_KEY"), (answers("sam", reader={"model": "code"}), "Claude Code")):
+        for raw, words in ((answers("sam"), "ANTHROPIC_API_KEY"), (answers("sam", reader={"model": "code"}), "Claude Code"),
+                           (answers("sam", reader={"model": "codex"}), "can't ask Codex"), (answers("sam", reader={"model": "other"}), "can't ask another AI")):
             with mock.patch.dict(os.environ, ANTHROPIC_API_KEY=""), self.assertRaises(reader.NoReader) as caught:
                 reader.open_reader("real", profile.load(raw))
             self.assertRegex(str(caught.exception), rf"^[^\n]*{words}[^\n]*\.$")

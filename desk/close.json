@@ -1,0 +1,52 @@
+{
+ "_note": "Names that mean the same work, in groups, by field. Everybody in a group does the same work with the same licence, so a Nursing Associate is not in the group of the Staff Nurse. When in doubt a name is left out. A job counts only when the words of a name stand side by side in its title. The desk looks in every group, whatever field was picked in Set up.",
+ "Design and creative": [
+  ["Graphic Designer", "Visual Designer", "Communication Designer", "Graphic Artist"],
+  ["Brand Designer", "Branding Designer", "Identity Designer"],
+  ["Publication Designer", "Editorial Designer", "Layout Artist", "Desktop Publisher"]
+ ],
+ "Health care": [
+  ["Staff Nurse", "Registered Nurse", "Registered General Nurse", "Band 5 Nurse", "Ward Nurse", "RGN", "RN"],
+  ["Practice Nurse", "GP Nurse", "Treatment Room Nurse", "Primary Care Nurse"],
+  ["Physiotherapist", "Physical Therapist", "Physio"]
+ ],
+ "Accounting and finance": [
+  ["Accountant", "Accounting Officer", "Accounting Analyst"],
+  ["Financial Analyst", "Finance Analyst", "FP&A Analyst"],
+  ["Payroll Officer", "Payroll Administrator", "Payroll Specialist", "Payroll Coordinator"]
+ ],
+ "Teaching": [
+  ["Primary Teacher", "Class Teacher", "Elementary Teacher", "KS1 Teacher", "KS2 Teacher", "Key Stage 1 Teacher", "Key Stage 2 Teacher"],
+  ["Teaching Assistant", "Classroom Assistant", "Learning Support Assistant", "Teacher Assistant", "Teacher Aide"],
+  ["Lecturer", "University Teacher", "College Teacher", "Teaching Fellow"]
+ ],
+ "Software and IT": [
+  ["Web Developer", "Website Developer", "Web Engineer", "Web Programmer"],
+  ["IT Support", "IT Helpdesk", "IT Help Desk", "IT Service Desk", "Service Desk Analyst", "Desktop Support"],
+  ["Data Analyst", "BI Analyst", "Business Intelligence Analyst", "Insight Analyst", "Reporting Analyst"]
+ ],
+ "Hospitality": [
+  ["Chef", "Cook"],
+  ["Restaurant Manager", "Bistro Manager", "Brasserie Manager"],
+  ["Barista", "Coffee Shop Assistant", "Cafe Assistant"]
+ ],
+ "Construction and trades": [
+  ["Electrician", "Electrical Installer", "Electrical Fitter"],
+  ["Site Supervisor", "Site Foreman", "Construction Supervisor", "Construction Foreman"],
+  ["Carpenter", "Joiner"]
+ ],
+ "Customer support": [
+  ["Support Agent", "Customer Service Agent", "Customer Service Representative", "Customer Service Advisor", "Support Representative"],
+  ["Customer Success Manager", "Client Success Manager", "Customer Success Partner"]
+ ],
+ "Marketing and communications": [
+  ["Communications Officer", "Comms Officer", "Communications Specialist", "Communications Coordinator"],
+  ["Content Writer", "Web Writer", "Content Author"],
+  ["Social Media Manager", "Social Media Officer", "Social Media Specialist", "Social Media Coordinator"]
+ ],
+ "Logistics and driving": [
+  ["Delivery Driver", "Van Driver", "Courier", "Parcel Driver"],
+  ["Warehouse Supervisor", "Warehouse Foreman", "Warehouse Team Leader"],
+  ["Dispatcher", "Dispatch Coordinator", "Dispatch Operator"]
+ ]
+}

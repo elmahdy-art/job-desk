@@ -153,6 +153,53 @@ class Names(unittest.TestCase):
         self.assertEqual(shape.decide(person("London", UK), job("Leeds, UK", text=text))["list"], "main")
 
 
+class Rows(unittest.TestCase):
+    """A posting for several offices names them in one row. On 27 December 2026 a real one, based in one of three cities, counted for the first of them only, so
+    somebody who lives in the third would have lost it."""
+
+    def test_every_town_of_a_row_counts(self):
+        for text, names in (("This job is based in our Boston, Denver, or New York City office.", ["Boston", "Denver", "New York City"]),
+                            ("Based in Boston or New York.", ["Boston", "New York"]),
+                            ("You work in Boston/Denver & Austin.", ["Boston", "Denver", "Austin"]),
+                            ("You work in our Boston office, our Denver office or in Washington.", ["Boston", "Denver", "Washington"]),
+                            ("You work in Austin & Denver.", ["Austin", "Denver"])):
+            self.assertEqual([t.name for t in places.find_place(text, near=(US,)).towns], names, text)
+        for text in ("You work in Giza, 6th of October City or Alexandria.", "You work in 6th of October City, Giza or Alexandria."):
+            self.assertEqual({t.name for t in places.find_place(text, near=("Egypt",)).towns}, {"Giza", "6th of October City", "Alexandria"}, text)
+        at = places.find_place("You work in London, Paris or Berlin.", near=())
+        self.assertEqual((at.countries, [t.name for t in at.towns]), ([UK, "France", "Germany"], ["London", "Paris", "Berlin"]))
+
+    def test_the_state_after_a_town_is_no_town_of_the_row(self):
+        for text, names in (("Based in Buffalo, New York or Boston.", ["Buffalo", "Boston"]), ("You work in Boston, MA, Denver, Colorado, or Austin, TX.", ["Boston", "Denver", "Austin"]),
+                            ("You work in Fort Wayne, IN or Boston, MA.", ["Fort Wayne", "Boston"]),
+                            ("Based in Seattle, Washington, United States or in Boston.", ["Seattle", "Boston"])):
+            self.assertEqual([t.name for t in places.find_place(text, near=(US,)).towns], names, text)
+
+    def test_a_row_ends_where_something_else_begins(self):
+        for text in ("You work in Leeds, with clients from London, York and Hull.", "You work in Leeds with people in our team from London or York.",
+                     "You work in Leeds. London and York come later.", "You work in Leeds, Nether Thistleby. London, York and Hull come later."):
+            self.assertEqual([t.name for t in places.find_place(text, near=(UK,)).towns], ["Leeds"], text)
+        self.assertEqual([t.name for t in places.find_place("You work in Croydon. London and York come later.", near=(UK,)).towns], ["Croydon"], "Croydon, London is one of its names")
+
+    def test_a_town_the_desk_does_not_know_does_not_end_the_row(self):
+        self.assertEqual([t.name for t in places.find_place("You work in Leeds, Nether Thistleby or York.", near=(UK,)).towns], ["Leeds", "York"])
+        self.assertEqual([t.name for t in places.find_place("You work in Boston, St. Louis or Austin.", near=(US,)).towns], ["Boston", "St. Louis", "Austin"])
+
+    def test_the_nearest_one_of_a_row_is_measured(self):
+        text = "This job is hybrid. It is based in our Boston, Denver, or New York City office."
+        said_so = {"place": {"answer": "hybrid", "quote": "It is based in our Boston, Denver, or New York City office."}}
+        for where in ("New York, United States", "United States", "Boston, MA", "Boston, MA; New York, NY"):
+            v = shape.decide(person("New York, NY"), job(where, text=text), said_so)
+            self.assertEqual((v["list"], v["because"]), ("main", ""), f"{where}: {v['why']}")
+        self.assertRegex(shape.decide(person("Miami, FL"), job("United States", text=text), said_so)["why"], "^Boston, Denver or New York City is about [0-9,]+ miles from Miami, FL in a straight line")
+
+    def test_the_town_of_the_listing_stays_when_the_posting_names_it_too(self):
+        text = "It is based in Chicago, with a second office close to the river of Washington. It is hybrid."
+        said_so = {"place": {"answer": "hybrid", "quote": "It is based in Chicago, with a second office close to the river of Washington."}}
+        self.assertEqual(shape.decide(person("Washington DC"), job("Washington, DC", text=text), said_so)["list"], "main")
+        self.assertEqual(shape.decide(person("Washington DC"), job("Seattle, WA", text=text), said_so)["list"], "out", "a town that only the listing names")
+
+
 class Letters(unittest.TestCase):
     """The letters after a town can mean two places, and the town decides which one."""
 

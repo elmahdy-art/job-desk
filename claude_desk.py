@@ -14,16 +14,16 @@ from desk import claude, folder  # noqa: E402
 
 
 def main(words: list[str]) -> int:
+    if any(os.getenv(name) for name in claude.MARKS_OF_CODEX):   # there the desk has tools, and a command would come past everything that holds
+        print(claude.NOT_IN_CODEX)
+        return 2
     if os.getenv("CLAUDECODE") and os.getenv("JOBDESK_GUARDED") != "yes":   # Claude is asking, and the settings of this folder don't hold
         print(claude.NOT_HERE)
         return 2
     try:
         code, said = claude.run(folder(), words)
     except Exception as problem:   # the words of a problem can hold an answer, so only its kind and its place are said
-        at = problem.__traceback__
-        while at.tb_next:
-            at = at.tb_next
-        code, said = 1, f"Something went wrong in the desk: {type(problem).__name__} in {os.path.basename(at.tb_frame.f_code.co_filename)}, line {at.tb_lineno}."
+        code, said = 1, f"Something went wrong in the desk: {claude.boards.where(problem)}."
     print(said)
     return code
 

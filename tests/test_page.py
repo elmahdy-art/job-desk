@@ -24,8 +24,10 @@ THROWAWAY = tempfile.TemporaryDirectory(prefix="jobdesk-page-", ignore_cleanup_e
 os.environ["JOBDESK_FOLDER"] = THROWAWAY.name
 
 import fake_boards  # noqa: E402
+import fake_ais  # noqa: E402
+import fake_timers  # noqa: E402
 import open_desk  # noqa: E402
-from desk import boards, day, folder, form, memory, packs, pages, pay, profile, rules, server, shape, tracker  # noqa: E402
+from desk import board, boards, byself, day, folder, form, memory, packs, pages, pay, profile, rules, server, shape, sites, tracker, tryout  # noqa: E402
 
 EXPECTED = json.loads((ROOT / "tests" / "expected_setup.json").read_text(encoding="utf-8"))
 PEOPLE = {who: p["profile"] for who, p in EXPECTED["people"].items()}
@@ -36,7 +38,7 @@ def answers(who: str = "grace", **changes) -> dict:
     """A sample person's answers, with some of them changed: answers("sam", pay={"lowest": 1})."""
     raw = json.loads(json.dumps(PEOPLE[who]))
     for part, new in changes.items():
-        raw[part] = {**raw[part], **new} if isinstance(new, dict) else new
+        raw[part] = {**raw.get(part, {}), **new} if isinstance(new, dict) else new
     return raw
 
 
@@ -97,7 +99,7 @@ class Page(Served):
 
     def test_with_nothing_saved_it_shows_the_desks_own_defaults(self):
         got = self.ask("open")
-        self.assertEqual((got["answers"], got["mark"]), (profile.load({}), ""))
+        self.assertEqual((got["answers"], got["mark"], got["mind"]), (profile.load({}), "", "yes"))
         self.assertEqual(got["words"], "Nothing is saved yet.")
         self.nothing_written()
 
@@ -128,7 +130,7 @@ class Page(Served):
         looking_writes_nothing()
         self.assertEqual(self.four.asked, [], "and it asks nobody")
         got, report = self.ask("read"), f"reports/{day.now():%Y-%m-%d}.md"
-        self.assertEqual(self.files(), ["last_reading.json", "memory/about.md", "memory/log.md", "profile.json", report])
+        self.assertEqual(self.files(), ["claude_reading.json", "last_reading.json", "memory/about.md", "memory/log.md", "profile.json", report])
         first, second = (one["key"] for one in got["lists"][0]["jobs"][:2])
         got = self.ask("decide", job=first, choice="later", mark=got["mark"])["page"]
         got = self.ask("decide", job=second, choice="no", mark=got["mark"])["page"]
@@ -138,12 +140,12 @@ class Page(Served):
             self.assertEqual([self.ask(where, job=second, choice="title", words=words).get("refused", "") for where in ("why", "words")], ["", ""])
             self.assertEqual(self.files(), before, "a rule that is only suggested is written nowhere")
             got = self.ask("agree", job=second, words=words, ruled=got["ruled"])["page"]
-        self.assertEqual(self.files(), ["last_reading.json", "memory/about.md", "memory/employers/Pellbrook.md", "memory/log.md", "memory/rules.md",
+        self.assertEqual(self.files(), ["claude_reading.json", "last_reading.json", "memory/about.md", "memory/employers/Pellbrook.md", "memory/log.md", "memory/rules.md",
                                         "pay_rules.md", "profile.json", report, "tracker.csv"])
         said = dict(self.ask("open")["lines"])["What it writes"]
-        for name in ("profile.json", "last_reading.json", "tracker.csv", "pay_rules.md", "memory", "reports"):
+        for name in ("profile.json", "last_reading.json", "claude_reading.json", "tracker.csv", "pay_rules.md", "memory", "reports"):
             self.assertIn(name, said, "the panel names every file and both folders")
-        for name in ("profile.json", "last_reading.json", "tracker.csv", "pay_rules.md", "about.md", "rules.md", "log.md", "employers", "reports"):
+        for name in ("profile.json", "last_reading.json", "claude_reading.json", "tracker.csv", "pay_rules.md", "about.md", "rules.md", "log.md", "employers", "reports"):
             self.assertIn(name, " ".join(server.__doc__.split()))
 
     def test_it_shows_and_writes_exactly_what_the_desk_says(self):
@@ -386,30 +388,51 @@ class Guard(Served):
     """Only this computer, and in the browser only the page itself."""
 
     def setUp(self):
+        self.enterContext(fake_timers.on("windows", python=sys.executable))
+        self.enterContext(mock.patch.object(server.Desk, "ask_the_computer", lambda desk: None))   # what a desk asks when it opens is no answer to a request
+        self.ais = self.enterContext(fake_ais.Played())
+        self.ais.program("claude")
         super().setUp()
-        self.save(answers("grace", name="Zebulon", employers=fake_boards.ALL[:1]))
+        self.save(answers("grace", name="Zebulon", employers=fake_boards.ALL[:1], reader={"model": "code"}))
         self.ask("read")
         self.job = next(f"greenhouse/thornwick {one['id']}" for one in self.four.jobs["greenhouse"]["thornwick"])
+        raw = json.loads(self.file.read_text(encoding="utf-8")) | {"search": {"mind": "both", "sites": ["nhs"]}}
+        profile.save(profile.load(raw), self.file)
+        self.ask("search")
+        self.ask("when", often="every day", at="07:00", day="Monday", saved="", **{"from": "board"})
         (self.home / "tracker.csv").write_text("Employer,Title,State\nZebulon Mills,Miller,Applying\nThornwick Foods,Senior Graphic Designer,Not for me\n",
                                                encoding="utf-8")
         (self.home / "memory" / "rules.md").write_text("- Nothing from Zebulon Mills\n", encoding="utf-8")
         (self.home / "pay_rules.md").write_text("- Skip jobs that pay \u00a3123 an hour or less.\n", encoding="utf-8")
         (self.home / "memory" / "employers").mkdir()
         (self.home / "memory" / "employers" / "Zebulon Mills.md").write_text("# Zebulon Mills\n\n- They write by hand\n", encoding="utf-8")
-        self.before, self.asked = self.everything(), len(self.four.asked)
+        there = {"name": "Zebulon Mills", "jobs": [], "unread": 0, "before": "", "when": "2026-12-27T09:00:00+00:00", "problem": "", "wrong": False}
+        (self.home / "found_employers.json").write_text(json.dumps(dict.fromkeys(("named", "missing", "silent", "already", "unused", "unasked", "searched", "tokens", "seconds"), 1) | {
+            "shape": 1, "when": there["when"], "which": "code", "model": "", "asked": "", "told": True, "dollars": None, "pages": {"https://jobs.lever.co/zebulon": there}, "reasons": {}, "links": [],
+            "sites": []}), encoding="utf-8")
+        scout = self.ask("board")["scout"]
+        self.assertEqual(len(scout["found"]["rest"]["rows"]), 1)
+        self.yes = scout["ask"]["mark"]
+        self.before, self.asked = self.everything(), len(self.four.asked) + len(self.four.sites.asked)
+        self.started = len(fake_timers.played.asked)
+        self.to_read = (self.ask("today")["reading"] or {}).get("count", 0)
 
     def tearDown(self):
-        self.assertEqual(len(self.before), 9, "every file the desk writes is looked at")
+        self.assertEqual(len(self.before), 13, "every file the desk writes is looked at")
+        self.assertEqual(self.started, len(fake_timers.played.asked), "a refused request made the desk start a program")
+        self.assertEqual((self.desk.trying.round, self.desk.postings.round, self.desk.scout.round, self.ais.started), (None, None, None, []), "a refused request let an AI read")
         self.assertEqual(self.everything(), self.before, "a refused request changed something in the person's folder")
-        self.assertEqual(len(self.four.asked), self.asked, "a refused request made the desk ask an employer")
+        self.assertEqual(len(self.four.asked) + len(self.four.sites.asked), self.asked, "a refused request made the desk ask an employer or a job site")
 
     def refused(self, **headers) -> None:
         """Nothing can be read or saved with these headers, and nobody is asked."""
         for where in ("open", "look", "save", "employer", "pack", "far", "today", "read", "tracker", "decide", "change", "off", "undo", "why", "words", "agree",
-                      "unrule", "memory", "switch", "drop", "note", "restore", "find"):
-            sent = {"answers": answers("omar"), "mark": server.mark(self.before["profile.json" if where == "save" else "tracker.csv"]),
+                      "unrule", "memory", "switch", "drop", "note", "restore", "find", "board", "search", "tick", "name", "when", "task", "try", "reading", "scout", "follow"):
+            sent = {"do": "start", "many": self.to_read, "which": "code", "reader": {"model": "code"}, "often": "never", "at": "05:55", "day": "Friday", "right": True, "answers": answers("omar"), "mark": server.mark(self.before["profile.json" if where == "save" else "tracker.csv"]),
                     "address": fake_boards.ALL[1], "pack": "United States: Design and creative", "have": [], "row": 0, "state": "Offer", "job": self.job, "choice": "title" if where == "why" else "apply",
+                    "site": "teaching", "name": "Registered Nurse", "from": "board",
                     "ruled": self.desk.memory.rules.mark, "rule": 0, "on": False, "page": "Zebulon Mills.md", "words": "Zebulon"}
+            sent |= {"scout": {"mark": self.yes}, "follow": {"address": "https://jobs.lever.co/zebulon", "on": True}}.get(where, {})
             code, words = self.send(where, sent, **headers)
             self.assertEqual(code, 403, (where, headers))
             self.assertNotRegex(words, "Zebulon|Thornwick|123")
@@ -471,7 +494,7 @@ class Guard(Served):
             self.assertEqual((code, b"Zebulon" in words), (200, False), where)
         for where in ("desk/profile.py", "fonts/../../desk/profile.py", "open", "look", "save", "employer", "today", "read",
                       "tracker", "decide", "change", "off", "undo", "tracker.csv", "my_desk/tracker.csv", "why", "words", "agree", "unrule", "memory",
-                      "switch", "drop", "note", "restore", "find", "memory/", "memory/about.md", "memory/rules.md", "memory/log.md", "pay_rules.md",
+                      "switch", "drop", "note", "restore", "find", "board", "search", "tick", "name", "when", "task", "look_for_me.json", "look_for_me.py", "last_look.json", "my_desk/last_look.json", "memory/", "memory/about.md", "memory/rules.md", "memory/log.md", "pay_rules.md",
                       "memory/employers/Zebulon%20Mills.md", "reports", f"reports/{day.now():%Y-%m-%d}.md", "my_desk/memory/about.md",
                       "profile.json", "last_reading.json", "my_desk/last_reading.json", "fonts/",
                       "my_desk/profile.json", "../my_desk/profile.json", "..%2f.env", "page.js/", ".env"):
@@ -526,7 +549,8 @@ class Rules(unittest.TestCase):
         self.assertEqual(lists["pay.currency"], sorted({c[0] for c in shape.COUNTRIES.values()}))
         self.assertEqual(lists["pay.per"], list(pay.IN_A_YEAR))
         self.assertEqual(lists["place.ways"], list(shape.WAYS))
-        self.assertEqual(set(lists["reader.model"]), {"claude", "local", "none", "code"})
+        self.assertEqual(sorted(lists["reader.model"]), sorted(profile.READERS))
+        self.assertEqual(sorted(form.choices()["takes"]), sorted(profile.READERS), "each says who pays and what is needed first")
 
     def test_the_page_holds_none_of_it(self):
         """What is written in the page itself can't follow the desk when a rule changes, so none of it is there."""
@@ -535,15 +559,22 @@ class Rules(unittest.TestCase):
         rows = [row for grid in offered["grids"].values() for row in grid["rows"] + grid["columns"]]
         words += [w for row in rows for w in row if isinstance(w, str)]
         words += [*offered["hints"].values(), start["place"]["distance"], start["pay"]["currency"]]
+        words += [w for options in offered["picks"].values() for one in options for w in one] + [w for some in offered["folded"].values() for w in some.values()]
+        words += [board.ASKING, board.ALL, "Show the other", "Nothing goes to a job site", sites.STAYS, "Only the jobs at", day.LEAD, "Who is hiring", "Ruled out by"]
         words += [*tracker.STATES, tracker.NO, *(what for what, _ in tracker.DUE.values()), tracker.YOU_CLOSED, *form.DECISIONS.values(),
                   *form.ASKS.values(), *form.SAYS.values(), *form.WRONG.values(), rules.FOR_A_READER, rules.NAMES_MONEY,
                   *(words for one in rules.BUILT_IN for words in one), "Skip jobs", "Don't show jobs", "About you", "Comes with the desk"]
+        words += [*(it.name for it in sites.SITES.values()), *(it.covers for it in sites.SITES.values()), "The desk reads its whole list", "Fits your titles", "Close to your titles"]
         words += [*boards.TITLES.values(), *boards.PAGES, *day.RULED_OUT.values(), *filter(None, day.READERS.values())]
         words += [t for lists in offered["titles"].values() for some in lists.values() for t in some]
+        words += [*(said for said, *_ in form.OFTEN.values() if said != "Never"), "Look for me</", byself.NOT_HERE, *byself.WHO.values(), "by itself today", "Set it right", *profile.WEEK]
+        words += [*form.WHAT_IT_TAKES.values(), tryout.TITLE, "Try it", "invented postings", tryout.YOU, tryout.LIMIT, "landed where they belong", "Codex", "token"]
+        words += [*(words for one in offered["hints_with_an_ai"].values() for words in one.values()), rules.ON_THE_PAGE, "reads for you", "postings to read", "What the posting says", "Nobody has read", "may read each time"]
         words += [packs.ABOUT, packs.NO_FIELD, packs.MOSTLY, "On your list", "starter pack for", *packs.EMPLOYERS]
-        common = {"no", "No", "none", "year", "month", "week", "day", "hour", "code", "local", "claude", "goal", "for_now",
-                  "fine"}
+        common = {"no", "No", "none", "year", "month", "week", "day", "hour", "code", "local", "claude", "other", "goal", "for_now",
+                  "fine", "yes", "both"}
         self.assertEqual(len(self.FILES), 3)
+        self.assertIn(f">{board.PRESS}</button>", self.FILES["index.html"], "what the desk says about this button names it the way it is written there")
         for name, text in self.FILES.items():
             self.assertEqual([w for w in dict.fromkeys(words) if w not in common and w in text], [], name)
 
@@ -552,7 +583,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(sorted(re.findall(r'data-hint="([^"]+)"', html)), sorted(form.choices()["hints"]))
         there = set(re.findall(r'data-f="([^"]+)"', html)) | set(re.findall(r'data-grid="([^"]+)"', html))
         grids = set(form.choices()["grids"])
-        wanted = {f"{part}.{name}" for part, names in profile.PARTS.items() for name in names if part not in grids}
+        wanted = {f"{part}.{name}" for part, names in profile.PARTS.items() for name in names if part not in grids} - {"by_itself.by"}   # which AI that number was for. The desk writes it down by itself
         self.assertEqual(there, wanted | {"name", "employers"} | grids)
 
     def test_the_colours_can_be_read_in_light_and_in_dark(self):
@@ -582,8 +613,14 @@ class Rules(unittest.TestCase):
             self.assertEqual(bool(shape.title_problem(me, title)), problem, title)
         self.assertRegex(hints["pay.lowest"], "never sends it to a model")
         self.assertRegex(hints["work.most_of_the_day"], "^On this page you check it yourself\\. .*it gets these words")
+        with_one = form.choices()["hints_with_an_ai"]["work.most_of_the_day"]
+        self.assertEqual(set(with_one), set(profile.READERS) - {"none"}, "for somebody who picked nobody the hint stays the way it was")
+        self.assertRegex(with_one["codex"], "^Your AI gets these words with every posting it reads")
         for title in boards.TITLES.values():
             self.assertIn(title, hints["employers"])
+        self.assertIn("which job sites are ticked at first", hints["work.industry"])
+        for field, ticked in (("Teaching", ["teaching", "arbeitnow"]), ("Health care", ["nhs", "arbeitnow"])):
+            self.assertEqual(sites.ticked(profile.load(answers("grace", work={"industry": field}) | {"search": {"mind": "no"}})), ticked)
 
     def test_what_a_visitor_reads_has_no_dashes(self):
         said = [*form.choices()["hints"].values(), *form.ASKS.values(), *form.SAYS.values(), *form.WRONG.values(), server.__doc__, open_desk.__doc__,

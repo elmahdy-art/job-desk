@@ -14,14 +14,23 @@ import threading
 import time
 from pathlib import Path
 
-from . import boards
+from . import boards, sites
 from .pay import IN_A_YEAR
 from .shape import BREAKERS, COUNTRIES, KINDS, PRIVATE, WAYS, join
 
 PARTS = {"name": (), "work": ("industry", "titles", "most_of_the_day", "skip_titles"),
          "place": ("country", "city", "ways", "distance", "also"), "pay": ("lowest", "currency", "per", "show_unposted"),
          "kinds": ("goal", "for_now"), "deal_breakers": tuple(BREAKERS), "employers": (),
-         "reader": ("model", "most_per_day", "without_asking", "jobs_per_day")}
+         "reader": ("model", "most_per_day", "without_asking", "jobs_per_day"),
+         "search": ("mind", "sites"),   # only there once the person was asked. Without it they name the employers, see shape.mind()
+         # Only there once somebody picked a time. Without it the desk never looks by itself, see shape.by_itself(). `read` is how many postings an AI may read then, and `by`
+         # which one. They are only there when that is more than none.
+         "by_itself": ("often", "at", "day", "read", "by")}
+MINDS = ("yes", "no", "both")
+READERS = ("code", "codex", "claude", "other", "local", "none")   # who reads the postings, see ai.py
+PAID = ("claude", "other")           # with these every posting is paid for
+OFTEN = ("never", "every day", "weekdays", "once a week")
+WEEK = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 HIDDEN = ("pay.lowest", *(f"deal_breakers.{key}" for key in PRIVATE))   # the answers that never go to a reader
 SHORT = {"us": "United States", "usa": "United States", "uk": "United Kingdom", "uae": "United Arab Emirates"}
 SETTINGS = {"rule out": "rule out", "rule it out": "rule out", "tell me": "tell me", "fine": "fine"}
@@ -131,10 +140,31 @@ def _distance(value, unit: str) -> str:
     return f"{_number(m[1], 0, 'distance', '15')} " + (unit if not m[2] else "miles" if m[2].startswith("mi") else "km")
 
 
+def _clock(value) -> str:
+    if _blank(value):
+        return "07:00"
+    m = re.fullmatch(r"(\d|[01]\d|2[0-3]):([0-5]\d)", value.strip()) if isinstance(value, str) else None
+    if not m:
+        raise BadAnswer(f'The time to look has to be like "07:00" or "18:30", and I got {said(value)}.')
+    return f"{int(m[1]):02}:{m[2]}"
+
+
+def opened(path: Path) -> bytes:
+    """What is in the file. On Windows nobody can open one in the moment in which another window of the desk puts a new one in its place, see put(). That is no empty
+    file, so this tries again for about a second."""
+    for wait in (0.01, 0.02, 0.05, 0.1, 0.2, 0.4, 0):
+        try:
+            return path.read_bytes()
+        except PermissionError:
+            if not wait:
+                raise
+            time.sleep(wait)
+
+
 def read(path: Path) -> bytes | None:
     """What is in the file, still as it is on the disk. None when there is no file yet."""
     try:
-        return path.read_bytes()
+        return opened(path)
     except FileNotFoundError:
         return None
     except OSError as problem:
@@ -187,7 +217,7 @@ def check(raw: dict) -> tuple[dict, dict]:
             answers = {} if raw.get(name) is None else raw[name]
             take(name, _known, answers, inside, f"the part {said(name)}")
             part[name] = answers if isinstance(answers, dict) else {}
-    work, place, money, kinds, asked, reader = part.values()
+    work, place, money, kinds, asked, reader, looks, itself = part.values()
 
     country = take("place.country", one_of, place.get("country"), COUNTRIES, "United States", "country", SHORT) or "United States"
     currency, per, unit, _ = COUNTRIES[country]
@@ -200,7 +230,7 @@ def check(raw: dict) -> tuple[dict, dict]:
     if both:
         problems["kinds.goal"] = f"You put {said(both[0])} under both goal and for_now, so keep it in one of them."
     settings = {k: take(f"deal_breakers.{k}", one_of, asked.get(k), SETTINGS, "fine", f"{k} answer", SETTINGS) for k in BREAKERS}
-    model = take("reader.model", one_of, reader.get("model"), ("claude", "code", "local", "none"), "claude", "reader",
+    model = take("reader.model", one_of, reader.get("model"), READERS, "claude", "reader",
                  {"nobody": "none"})
     money_names = sorted({c[0] for c in COUNTRIES.values()})
     me = {
@@ -222,16 +252,30 @@ def check(raw: dict) -> tuple[dict, dict]:
         "employers": take("employers", _employers, raw.get("employers")) or [],
         "reader": {"model": model,
                    "most_per_day": take("reader.most_per_day", _number, reader.get("most_per_day"),
-                                        1 if model == "claude" else 0, "most to spend a day", "1"),
+                                        1 if model in PAID else 0, "most to spend a day", "1"),
                    "without_asking": take("reader.without_asking", _number, reader.get("without_asking"), 0,
                                           "number of postings to read without asking", "5", 0, whole=True),
                    "jobs_per_day": take("reader.jobs_per_day", _number, reader.get("jobs_per_day"), 5,
                                         "number of jobs a day", "5", 1, whole=True)}}
+    if looks:   # a file from before this question stays the way it is
+        me["search"] = {"mind": take("search.mind", one_of, looks.get("mind"), MINDS, "yes", "answer about employers in mind")}
+        if looks.get("sites") is not None:   # as long as nobody ticked one, the ones that suit count, see sites.ticked()
+            some = take("search.sites", _many, looks["sites"], sites.SITES, [], "job site", {plain(it.name): site for site, it in sites.SITES.items()}) or []
+            me["search"]["sites"] = [site for site in sites.SITES if site in some]
+    if itself:
+        me["by_itself"] = {"often": take("by_itself.often", one_of, itself.get("often"), OFTEN, "never", "answer about looking by itself"),
+                           "at": take("by_itself.at", _clock, itself.get("at")),
+                           "day": take("by_itself.day", one_of, itself.get("day"), WEEK, WEEK[0], "day of the week")}
+        read = take("by_itself.read", _number, itself.get("read"), 0, "number of postings to read then", "5", 0, whole=True)
+        by = take("by_itself.by", one_of, itself.get("by"), READERS, "none", "reader")
+        if read and by != "none":
+            me["by_itself"] |= {"read": read, "by": by}
     return me, problems
 
 
 def load(source) -> dict:
-    """A finished profile from a file or from answers already in hand. Every part is there afterwards."""
+    """A finished profile from a file or from answers already in hand. Every part is there afterwards, but for `search` when nobody was asked and
+    `by_itself` when nobody picked a time."""
     if not isinstance(source, dict):
         path = Path(source)
         saved = read(path)

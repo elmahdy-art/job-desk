@@ -10,16 +10,16 @@
     "How far": "It knows 3,445 towns in the United States and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
     "Your main list": "Full time, from $80,000 a year. Pay in another currency is shown and not compared.",
     "Your For now list": "Part time, contract and freelance, and anything that pays less",
-    "What you check yourself": [
-     "Is this what fills most of the day: Long reports, templates and brand systems? If no, skip it.",
-     "Does it need regular nights away from home? If yes, skip it.",
-     "Are there night shifts or weekends?",
-     "Does it need a security clearance or a long background check? If yes, skip it.",
-     "Is most of the pay commission? If yes, skip it."
+    "What it asks about every posting it reads": [
+     "Is this what fills most of the day: Long reports, templates and brand systems? If no, it is ruled out.",
+     "Does it need regular nights away from home? If yes, it is ruled out.",
+     "Are there night shifts or weekends? It tells you.",
+     "Does it need a security clearance or a long background check? If yes, it is ruled out.",
+     "Is most of the pay commission? If yes, it is ruled out."
     ],
-    "Leaves your computer": "Nothing.",
-    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
-    "Who reads the postings": "You do, for now. Claude with an API key can't read real jobs for you yet, so nothing is spent. The desk filters by title, place, kind of job and pay.",
+    "Leaves your computer": "Anthropic gets each posting it reads for you, the questions about it, your own words for the work and your rules in your own words, and nothing else about you. Not your lowest pay, not your rules about pay, and not what you answered about a degree, a licence or a work permit. When you press the button under \"Try your AI\", the 27 invented postings go to Anthropic, with your key, and none of your answers do. When you press \"Find more employers for me\" on the Job board and say yes, your field, your titles and where you look go to Anthropic, with your key, for a search on the web. Then the desk asks the job services about the employers it names.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, your_ai.json with how an AI did, once you try one, spending.json with what was spent today, claude_reading.json with the postings an AI can read, what it said about them and how many you said yes to today, found_employers.json with what your AI found, once you press \"Find more employers for me\", and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "Claude with an API key, up to $1 a day. It reads the ones on Today after you say yes to a number. It has to quote the posting for every answer. The desk filters by title, place, kind of job and pay.",
     "Each morning you see": "Up to 3 jobs, with or without posted pay."
    },
    "samples": {
@@ -109,16 +109,16 @@
     "How far": "It knows 869 towns in the United Kingdom and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
     "Your main list": "Full time or part time, from £34,000 a year",
     "Your For now list": "Temporary, and anything that pays less",
-    "What you check yourself": [
-     "Is this what fills most of the day: Adult ward or clinic work with patients? If no, skip it.",
-     "Does it need regular nights away from home? If yes, skip it.",
-     "Are there night shifts or weekends?",
-     "Does it say whether they sponsor work permits?",
-     "Is driving part of the job? If yes, skip it."
+    "What it asks about every posting it reads": [
+     "Is this what fills most of the day: Adult ward or clinic work with patients? If no, it is ruled out.",
+     "Does it need regular nights away from home? If yes, it is ruled out.",
+     "Are there night shifts or weekends? It tells you.",
+     "Does it say whether they sponsor work permits? It tells you.",
+     "Is driving part of the job? If yes, it is ruled out."
     ],
-    "Leaves your computer": "Nothing.",
-    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
-    "Who reads the postings": "You do, for now. A model on your own computer can't read real jobs for you yet. The desk filters by title, place, kind of job and pay.",
+    "Leaves your computer": "The model on this computer gets each posting it reads for you, the questions about it, your own words for the work and your rules in your own words, and nothing else about you. Not your lowest pay, not your rules about pay, and not what you answered about a degree, a licence or a work permit. What it gets stays on this computer.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, your_ai.json with how an AI did, once you try one, claude_reading.json with the postings an AI can read, what it said about them and how many you said yes to today, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "A model on your own computer, for free. It reads the ones on Today after you say yes to a number. It has to quote the posting for every answer. The desk filters by title, place, kind of job and pay.",
     "Each morning you see": "Up to 5 jobs, and only ones that post their pay."
    },
    "samples": {
@@ -209,7 +209,7 @@
      "Is most of the pay commission? If yes, skip it."
     ],
     "Leaves your computer": "Nothing.",
-    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, your_ai.json with how an AI did, once you try one, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
     "Who reads the postings": "You do. The desk filters by title, place, kind of job and pay.",
     "Each morning you see": "Up to 10 jobs, with or without posted pay."
    },
@@ -295,9 +295,9 @@
     "How far": "You gave no city, so the distance is not checked.",
     "Your main list": "Full time",
     "Your For now list": "Nothing yet",
-    "Leaves your computer": "Nothing.",
-    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
-    "Who reads the postings": "You do, for now. Claude with an API key can't read real jobs for you yet, so nothing is spent. The desk filters by title, place, kind of job and pay.",
+    "Leaves your computer": "Anthropic gets each posting it reads for you, the questions about it and your rules in your own words, and nothing else about you. Not your lowest pay, not your rules about pay, and not what you answered about a degree, a licence or a work permit. When you press the button under \"Try your AI\", the 27 invented postings go to Anthropic, with your key, and none of your answers do. When you press \"Find more employers for me\" on the Job board and say yes, your field, your titles and where you look go to Anthropic, with your key, for a search on the web. Then the desk asks the job services about the employers it names.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, your_ai.json with how an AI did, once you try one, spending.json with what was spent today, claude_reading.json with the postings an AI can read, what it said about them and how many you said yes to today, found_employers.json with what your AI found, once you press \"Find more employers for me\", and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "Claude with an API key, up to $1 a day. It reads the ones on Today after you say yes to a number. It has to quote the posting for every answer. The desk filters by title, place, kind of job and pay.",
     "Each morning you see": "Up to 5 jobs, with or without posted pay."
    },
    "samples": {
@@ -360,18 +360,18 @@
     "How far": "It knows 869 towns in the United Kingdom and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
     "Your main list": "Full time or part time, from £34,000 a year",
     "Your For now list": "Temporary, and anything that pays less",
-    "What you check yourself": [
-     "Is this what fills most of the day: Adult ward or clinic work with patients? If no, skip it.",
-     "Does it need regular nights away from home? If yes, skip it.",
-     "Are there night shifts or weekends?",
-     "Is a degree required, with no other way in? If yes, skip it.",
-     "Is a licence or certificate required?",
-     "Does it say whether they sponsor work permits? If it says no, skip it.",
-     "Is driving part of the job? If yes, skip it."
+    "What it asks about every posting it reads": [
+     "Is this what fills most of the day: Adult ward or clinic work with patients? If no, it is ruled out.",
+     "Does it need regular nights away from home? If yes, it is ruled out.",
+     "Are there night shifts or weekends? It tells you.",
+     "Is a degree required, with no other way in? If yes, it is ruled out.",
+     "Is a licence or certificate required? It tells you.",
+     "Does it say whether they sponsor work permits? If it says no, it is ruled out.",
+     "Is driving part of the job? If yes, it is ruled out."
     ],
-    "Leaves your computer": "Only which employers you ask for. Greenhouse sees the ones on its own pages. Your answers, your tracker and your memory stay here.",
-    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
-    "Who reads the postings": "You do, for now. Claude with an API key can't read real jobs for you yet, so nothing is spent. The desk filters by title, place, kind of job and pay.",
+    "Leaves your computer": "Only which employers you ask for. Greenhouse sees the ones on its own pages. Anthropic gets each posting it reads for you, the questions about it, your own words for the work and your rules in your own words, and nothing else about you. Not your lowest pay, not your rules about pay, and not what you answered about a degree, a licence or a work permit. When you press the button under \"Try your AI\", the 27 invented postings go to Anthropic, with your key, and none of your answers do. When you press \"Find more employers for me\" on the Job board and say yes, your field, your titles and where you look go to Anthropic, with your key, for a search on the web. Then the desk asks the job services about the employers it names.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, your_ai.json with how an AI did, once you try one, spending.json with what was spent today, claude_reading.json with the postings an AI can read, what it said about them and how many you said yes to today, found_employers.json with what your AI found, once you press \"Find more employers for me\", and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "Claude with an API key, up to $1 a day. It reads the ones on Today after you say yes to a number. It has to quote the posting for every answer. The desk filters by title, place, kind of job and pay.",
     "Each morning you see": "Up to 5 jobs, and only ones that post their pay."
    },
    "samples": {
@@ -461,16 +461,16 @@
     "Where": "Jobs in Canada",
     "Your main list": "Full time, from $80,000 a year. Pay in another currency is shown and not compared.",
     "Your For now list": "Part time, contract and freelance, and anything that pays less",
-    "What you check yourself": [
-     "Is this what fills most of the day: Long reports, templates and brand systems? If no, skip it.",
-     "Does it need regular nights away from home? If yes, skip it.",
-     "Are there night shifts or weekends?",
-     "Does it need a security clearance or a long background check? If yes, skip it.",
-     "Is most of the pay commission? If yes, skip it."
+    "What it asks about every posting it reads": [
+     "Is this what fills most of the day: Long reports, templates and brand systems? If no, it is ruled out.",
+     "Does it need regular nights away from home? If yes, it is ruled out.",
+     "Are there night shifts or weekends? It tells you.",
+     "Does it need a security clearance or a long background check? If yes, it is ruled out.",
+     "Is most of the pay commission? If yes, it is ruled out."
     ],
-    "Leaves your computer": "Nothing.",
-    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
-    "Who reads the postings": "You do, for now. Claude with an API key can't read real jobs for you yet, so nothing is spent. The desk filters by title, place, kind of job and pay.",
+    "Leaves your computer": "Anthropic gets each posting it reads for you, the questions about it, your own words for the work and your rules in your own words, and nothing else about you. Not your lowest pay, not your rules about pay, and not what you answered about a degree, a licence or a work permit. When you press the button under \"Try your AI\", the 27 invented postings go to Anthropic, with your key, and none of your answers do. When you press \"Find more employers for me\" on the Job board and say yes, your field, your titles and where you look go to Anthropic, with your key, for a search on the web. Then the desk asks the job services about the employers it names.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, your_ai.json with how an AI did, once you try one, spending.json with what was spent today, claude_reading.json with the postings an AI can read, what it said about them and how many you said yes to today, found_employers.json with what your AI found, once you press \"Find more employers for me\", and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "Claude with an API key, up to $1 a day. It reads the ones on Today after you say yes to a number. It has to quote the posting for every answer. The desk filters by title, place, kind of job and pay.",
     "Each morning you see": "Up to 3 jobs, with or without posted pay."
    },
    "samples": {
@@ -561,7 +561,7 @@
      "Is most of the pay commission? If yes, skip it."
     ],
     "Leaves your computer": "Nothing.",
-    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, your_ai.json with how an AI did, once you try one, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
     "Who reads the postings": "You do. The desk filters by title, place, kind of job and pay.",
     "Each morning you see": "Up to 10 jobs, with or without posted pay."
    },
@@ -642,16 +642,16 @@
     "How far": "It knows 869 towns in the United Kingdom and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
     "Your main list": "Mark at least one kind of job as your goal.",
     "Your For now list": "Nothing yet",
-    "What you check yourself": [
-     "Is this what fills most of the day: Adult ward or clinic work with patients? If no, skip it.",
-     "Does it need regular nights away from home? If yes, skip it.",
-     "Are there night shifts or weekends?",
-     "Does it say whether they sponsor work permits?",
-     "Is driving part of the job? If yes, skip it."
+    "What it asks about every posting it reads": [
+     "Is this what fills most of the day: Adult ward or clinic work with patients? If no, it is ruled out.",
+     "Does it need regular nights away from home? If yes, it is ruled out.",
+     "Are there night shifts or weekends? It tells you.",
+     "Does it say whether they sponsor work permits? It tells you.",
+     "Is driving part of the job? If yes, it is ruled out."
     ],
-    "Leaves your computer": "Nothing.",
-    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
-    "Who reads the postings": "You do, for now. A model on your own computer can't read real jobs for you yet. The desk filters by title, place, kind of job and pay.",
+    "Leaves your computer": "The model on this computer gets each posting it reads for you, the questions about it, your own words for the work and your rules in your own words, and nothing else about you. Not your lowest pay, not your rules about pay, and not what you answered about a degree, a licence or a work permit. What it gets stays on this computer.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, your_ai.json with how an AI did, once you try one, claude_reading.json with the postings an AI can read, what it said about them and how many you said yes to today, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "A model on your own computer, for free. It reads the ones on Today after you say yes to a number. It has to quote the posting for every answer. The desk filters by title, place, kind of job and pay.",
     "Each morning you see": "Up to 5 jobs, and only ones that post their pay."
    },
    "samples": {
@@ -730,16 +730,16 @@
     "How far": "It knows 3,445 towns in the United States and measures in a straight line, from the middle of one town to the middle of another. A job in any other town stays on your list, with a note.",
     "Your main list": "Full time, from $80,000 a year. Pay in another currency is shown and not compared.",
     "Your For now list": "Part time, contract and freelance, and anything that pays less",
-    "What you check yourself": [
-     "Is this what fills most of the day: Long reports, templates and brand systems? If no, skip it.",
-     "Does it need regular nights away from home? If yes, skip it.",
-     "Are there night shifts or weekends?",
-     "Does it need a security clearance or a long background check? If yes, skip it.",
-     "Is most of the pay commission? If yes, skip it."
+    "What it asks about every posting it reads": [
+     "Is this what fills most of the day: Long reports, templates and brand systems? If no, it is ruled out.",
+     "Does it need regular nights away from home? If yes, it is ruled out.",
+     "Are there night shifts or weekends? It tells you.",
+     "Does it need a security clearance or a long background check? If yes, it is ruled out.",
+     "Is most of the pay commission? If yes, it is ruled out."
     ],
-    "Leaves your computer": "When you use the desk in Claude Code, Claude also gets the postings it reads, your answers, your tracker, your memory and your reports. It never gets your lowest pay, your rules about pay, or what you answered about a degree, a licence or a work permit.",
-    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
-    "Who reads the postings": "You do, on the page called Today. Open this folder in Claude Code and ask for your morning list, and Claude reads for you inside your own plan. It asks first, every time. The desk filters by title, place, kind of job and pay.",
+    "Leaves your computer": "Claude Code gets each posting it reads for you, the questions about it, your own words for the work and your rules in your own words, and nothing else about you. When you use the desk in Claude Code, Claude also gets the postings it reads, your answers, your tracker, your memory and your reports. It never gets your lowest pay, your rules about pay, or what you answered about a degree, a licence or a work permit. When you press the button under \"Try your AI\", the 27 invented postings go to Claude, on your plan, and none of your answers do. When you press \"Find more employers for me\" on the Job board and say yes, your field, your titles and where you look go to Claude, on your plan, for a search on the web. Then the desk asks the job services about the employers it names.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, your_ai.json with how an AI did, once you try one, claude_reading.json with the postings an AI can read, what it said about them and how many you said yes to today, found_employers.json with what your AI found, once you press \"Find more employers for me\", and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "Claude Code, on your Claude plan. It reads the ones on Today after you say yes to a number. It has to quote the posting for every answer. The desk filters by title, place, kind of job and pay. You can also open this folder in Claude Code and ask for your morning list.",
     "Each morning you see": "Up to 3 jobs, with or without posted pay."
    },
    "samples": {
@@ -835,9 +835,9 @@
      "Does it say whether they sponsor work permits?",
      "Is driving part of the job? If yes, skip it."
     ],
-    "Leaves your computer": "Only which employers you ask for. Greenhouse and Lever each see the ones on their own pages. Your answers, your tracker and your memory stay here.",
-    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
-    "Who reads the postings": "You do, for now. Claude with an API key can't read real jobs for you yet, so nothing is spent. The desk filters by title, place, kind of job and pay.",
+    "Leaves your computer": "Only which employers you ask for. Greenhouse and Lever each see the ones on their own pages. Your answers, your tracker and your memory stay here. When you press the button under \"Try your AI\", the 27 invented postings go to Anthropic, with your key, and none of your answers do.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, your_ai.json with how an AI did, once you try one, spending.json with what was spent today, claude_reading.json with the postings an AI can read, what it said about them and how many you said yes to today, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "Who reads the postings": "You do. With a limit of $0 a day, Claude with an API key reads nothing. The desk filters by title, place, kind of job and pay.",
     "Each morning you see": "Up to 5 jobs, and only ones that post their pay."
    },
    "samples": {
@@ -930,7 +930,7 @@
      "Are there night shifts or weekends? If yes, skip it."
     ],
     "Leaves your computer": "Nothing.",
-    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
+    "What it writes": "Files on this computer, in one folder: profile.json with your answers, last_reading.json with what the job pages said last, your_ai.json with how an AI did, once you try one, and tracker.csv with the jobs you decided on. Under memory it keeps plain pages: about you, your rules, the employers you deal with and a log. Under reports it keeps one page for each day it reads. A rule about pay is kept apart, in pay_rules.md.",
     "Who reads the postings": "You do. The desk filters by title, place, kind of job and pay.",
     "Each morning you see": "Up to 5 jobs, with or without posted pay."
    },

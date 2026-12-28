@@ -20,7 +20,7 @@ from typing import NamedTuple
 from . import boards, day, pages, profile, rules, shape
 from .tracker import NO, NOT_YET, STATES, Refused
 
-ABOUT = ("It looks for", "It skips by title, before any AI", "Where", "Your main list", "Your For now list", "What you check yourself",
+ABOUT = ("It looks for", "It skips by title, before any AI", "Where", "Your main list", "Your For now list", "What you check yourself", "What it asks about every posting it reads",
          "Each morning you see")   # the lines of the panel in Set up that are about the person
 PAGES = {"about": "About you", "rules": "Rules", "employers": "Employers", "log": "Log"}
 MOST = 100      # hits shown for one question
@@ -29,9 +29,12 @@ FREE = "Free."
 NOT_BY_PAY = "Nothing you said about pay is used for this page, so Today can have other jobs on the list or another order."
 _DAY = r"\d\d? [A-Z][a-z]+ \d{4}"
 _NUMBER = r"\d[\d,]*"
+_WHO_READ = rf"(?:{'|'.join(shape.first_up(name) for name in dict.fromkeys(day.NAMES.values()))}) read {_NUMBER} postings?(?: inside your plan| for free)?\."
 # A line of the log the way the desk writes it. One that somebody changed stays, and the next reading gets a line of its own.
-_LOGGED = re.compile(rf"- ({_DAY}): (?:read {_NUMBER} postings? at {_NUMBER} employers?|asked {_NUMBER} employers?, and none answered)\. "
-                     rf"{_NUMBER} reached you\.(?: {_NUMBER} employers? did not answer\.)? (?:Free|Claude read {_NUMBER} postings? inside your plan)\.")
+_READ = rf"read {_NUMBER} postings? (?:at {_NUMBER} employers?(?: and {_NUMBER} on {_NUMBER} job sites?)?|on {_NUMBER} job sites?)"
+_ASKED = rf"asked (?:{_NUMBER} employers?(?: and {_NUMBER} job sites?)?|{_NUMBER} job sites?), and none answered"
+_LOGGED = re.compile(rf"- ({_DAY}): (?:{_READ}|{_ASKED})\. {_NUMBER} reached you\.(?: {_NUMBER} employers? did not answer\.)?(?: {_NUMBER} job sites? did not answer\.)? "
+                     rf"(?:Free\.|{_WHO_READ}(?: {_WHO_READ})*)(?P<itself> It looked by itself at \d\d:\d\d\.)?")
 _TAKEN = re.compile(r"(?i)(?:con|prn|aux|nul|com\d|lpt\d)")   # names Windows does not give to a file
 
 
@@ -204,12 +207,13 @@ class Memory:
         return f"Taken back: {said}"
 
     # ------------------------------------------------------------ what a reading leaves behind
-    def day(self, me: dict, sorted_jobs: dict, page: dict, read: int = 0) -> list[str]:
+    def day(self, me: dict, sorted_jobs: dict, page: dict, read: dict | None = None, itself: str | None = "") -> list[str]:
         """A line in the log and the report of the day, and the page about you when it is older than the answers. Gives a
         sentence for each one that can't be written. `sorted_jobs` and `page` are the list the way a reader may know it, and `read` says
-        how many postings Claude read today."""
+        how many postings each AI has read today, see Handed.who_read(). `itself` is the time at which the desk looked by itself, empty when somebody pressed a button, and None when nobody
+        was asked now. Then the line keeps what it said about that."""
         now, trouble = day.now(), [self.write_about(me, [one["name"] for one in page["employers"]])]
-        for what, write in (("log", lambda: self._log(sorted_jobs["tally"], now, read)), ("report", lambda: self._report(report(sorted_jobs, page), now))):
+        for what, write in (("log", lambda: self._log(sorted_jobs["tally"], now, read or {}, itself)), ("report", lambda: self._report(report(sorted_jobs, page), now))):
             try:
                 with self.lock:
                     write()
@@ -219,15 +223,26 @@ class Memory:
                 trouble.append(str(problem))
         return [one for one in trouble if one]
 
-    def _log(self, tally: dict, now: datetime.datetime, read: int = 0) -> None:
+    def _log(self, tally: dict, now: datetime.datetime, read: dict | None = None, itself: str | None = "") -> None:
         many, today = day.many, day.on(now.date())
-        said = (f"read {many(tally['jobs'], 'posting')} at {many(tally['answered'], 'employer')}" if tally["answered"] else
-                f"asked {many(tally['silent'], 'employer')}, and none answered")
-        silent = f" {many(tally['silent'], 'employer')} did not answer." if tally["silent"] and tally["answered"] else ""
-        cost = f"Claude read {many(read, 'posting')} inside your plan." if read else FREE
+        sent, there, mute = (tally.get(name, 0) for name in ("sent", "sites", "silent_sites"))   # only for somebody whose field is searched
+        silent = [(count, what) for count, what in ((tally["silent"], "employer"), (mute, "job site")) if count]
+        if tally["answered"] or there:
+            own = f"{many(tally['jobs'], 'posting')} at {many(tally['answered'], 'employer')}" if tally["answered"] else ""
+            found = f"{f'{sent:,}' if own else many(sent, 'posting')} on {many(there, 'job site')}" if there else ""
+            said = f"read {' and '.join(filter(None, (own, found)))}"
+            silent = "".join(f" {many(*one)} did not answer." for one in silent)
+        else:
+            said, silent = f"asked {' and '.join(many(*one) for one in silent)}, and none answered", ""
+        paid = {"chat": " inside your plan", "code": " inside your plan", "codex": " inside your plan", "local": " for free"}
+        cost = " ".join(f"{shape.first_up(day.NAMES[who])} read {many(count, 'posting')}{paid.get(who, '')}." for who, count in (read or {}).items()) or FREE
         line = f"- {today}: {said}. {tally['reached']:,} reached you.{silent} {cost}"
         lines = pages.read(self.log_file) or ["# Log", ""]
         same_day = [n for n, one in enumerate(lines) if (m := _LOGGED.fullmatch(one)) and m[1] == today]
+        if itself is None and same_day:
+            line += _LOGGED.fullmatch(lines[same_day[-1]])["itself"] or ""
+        elif itself:
+            line += f" It looked by itself at {itself}."
         if same_day:
             lines[same_day[-1]] = line
         else:
@@ -304,8 +319,8 @@ class Memory:
     def _see_employers(self) -> dict:
         there, problems = self._employers()
         return {"title": PAGES["employers"], "notes": problems,
-                "hint": "The desk adds a line when a job of theirs goes into your tracker, moves or is closed, and you can add your own. Claude may "
-                        "read these pages in Claude Code, so leave out what is private.",
+                "hint": "The desk adds a line when a job of theirs goes into your tracker, moves or is closed, and you can add your own. In a chat, "
+                        "Claude and Codex may read these pages, so leave out what is private.",
                 "list": [{"page": page.file.name, "name": page.name,
                           "lines": [_line(line) for line in page.lines if line.strip() and not line.startswith("#")]} for page in there],
                 "empty": "" if there else "One page for each employer appears here once you deal with them."}
@@ -356,7 +371,7 @@ def report(sorted_jobs: dict, page: dict) -> list[str]:
             lines += _in_report(n, v, day.job(v | {"went": None}, today))
     if sorted_jobs["over"]:
         lines += ["", f"## Also fits, and did not get a place: {len(sorted_jobs['over']):,}", ""]
-        lines += [f"{n}. {v['title']}, {v['employer']}. {v['url']}".rstrip() for n, v in enumerate(sorted(
+        lines += [f"{n}. {v['title']}, {v['employer']}.{day.credit(v)} {v['url']}".rstrip() for n, v in enumerate(sorted(
             sorted_jobs["over"], key=lambda v: v["posted"], reverse=True), 1)]
     lines += ["", "## Ruled out, and why", "", *(f"- {group['name']}" for group in page["out"])] if page["out"] else []
     return [" " * (len(line) - len(line.lstrip())) + pages.kept(line) for n, line in enumerate(lines) if line or (n and lines[n - 1])]
@@ -365,6 +380,6 @@ def report(sorted_jobs: dict, page: dict) -> list[str]:
 def _in_report(n: int, v: dict, said: dict) -> list[str]:
     went = v["went"] and ("You said no to it." if v["row"]["state"] == NO else f"It is in your tracker as {v['row']['state']}.")
     return [f"{n}. {v['title']}, {v['employer']}", *(f"   {words}" for words in (
-        " ".join(said["lines"]), " ".join(filter(None, (said["posted"], said["new"] and f"{said['new']}.", went))), said["why"],
+        " ".join(said["lines"]), " ".join(filter(None, (said["posted"], said["new"] and f"{said['new']}.", went))), day.where_from(said), said["why"],
         *day.what_was_read(v), *(f"Check: {one}" for one in said["check"]), v["url"],
-        *(f"Also: {other['words']} {other['url']}".rstrip() for other in said["also"])) if words)]
+        *(f"Also: {other['words']}{''.join(f' (on {one['words']})' for one in other.get('names', ()))} {other['url']}".rstrip() for other in said["also"])) if words)]

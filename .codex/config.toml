@@ -1,0 +1,60 @@
+# How Codex works in this folder. It counts as soon as you trust the folder. chat/make.py writes this file.
+# On a Mac or on Linux Python can be called python3. Then change the word behind "command" below, and the first word of the command in hooks.json.
+
+# You are asked and no machine, also when your own settings say that nobody is asked.
+approval_policy = "on-request"
+approvals_reviewer = "user"
+# There is no switch for the tool that changes files. With this one it has to ask you first, and the guard refuses it.
+sandbox_mode = "read-only"
+web_search = "disabled"
+
+# The model gets no command line and can open no file. It gets the tools of the desk.
+[features]
+shell_tool = false
+unified_exec = false
+view_image = false
+image_generation = false
+apps = false
+plugins = false
+browser_use = false
+browser_use_external = false
+browser_use_full_cdp_access = false
+computer_use = false
+in_app_browser = false
+in_app_local_automation = false
+code_mode_host = false
+sleep_tool = false
+memories = false
+goals = false
+tool_suggest = false
+skill_mcp_dependency_install = false
+workspace_dependencies = false
+hooks = true
+
+[agents]
+enabled = false
+
+# The desk itself. Codex waits for it before the chat begins, and says so when it can't start.
+[mcp_servers.job_desk]
+command = "python"
+args = ["-I", "desk_tools.py"]
+required = true
+# Some models write a script to reach their tools, and that way is closed above. So the desk is left out of it, and every model gets these tools directly.
+omit_tools_from = ["code_mode"]
+env_vars = ["JOBDESK_FOLDER", "JOBDESK_ENV"]
+startup_timeout_sec = 30
+tool_timeout_sec = 900
+default_tools_approval_mode = "approve"
+
+# You are asked before each of these.
+[mcp_servers.job_desk.tools.agree]
+approval_mode = "prompt"
+
+[mcp_servers.job_desk.tools.applied]
+approval_mode = "prompt"
+
+[mcp_servers.job_desk.tools.add_rule]
+approval_mode = "prompt"
+
+[mcp_servers.job_desk.tools.look]
+approval_mode = "prompt"

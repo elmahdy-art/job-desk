@@ -5,7 +5,7 @@ it can't open. It needs Python and nothing else.
     python tests/test_claude.py Guard      one group
 
 It plays Claude: it runs the commands of claude_desk.py and writes the answers a reader could give. How well Claude reads is not tested here.
-The group Folder looks at CLAUDE.md, the four skills and the settings. While these are not in the folder it is left out, and says so."""
+The group Folder looks at CLAUDE.md, the five skills and the settings, the way chat/make.py writes them. That the ones in this folder are the same is a test in test_chat_files.py."""
 import datetime
 import json
 import os
@@ -18,14 +18,16 @@ from pathlib import Path
 from unittest import mock
 
 import test_page
+sys.path.append(str(test_page.ROOT / "chat"))
 import claude_desk
 import fake_boards
-from desk import boards, claude, day, form, guard, profile, reader, rules, server, shape, tracker
+import fake_sites
+import make
+from desk import board, boards, claude, day, form, guard, profile, reader, rules, server, shape, sites, texts, toread, tracker
 from test_page import ROOT, answers
 from test_tracker import ARABIC, on
 
-FILES = {name: ROOT / name for name in ("CLAUDE.md", ".claude/settings.json", *(f".claude/skills/{one}/SKILL.md" for one in (
-    "set-me-up", "morning-list", "track", "remember")))}
+FILES = ("CLAUDE.md", ".claude/settings.json", *(f".claude/skills/{one}/SKILL.md" for one in texts.SKILLS))
 PRIVATE_FILES = ("profile.json", "pay_rules.md", "private_list.md")
 
 
@@ -124,25 +126,53 @@ class Private(Chatting):
         said.append(self.refused("pause", 2, self.mark(said[-1])))   # there is a second rule for one of the two, and it is about pay
         self.assertIn("there is no rule with that number", said[-1])
         said += [self.say("find", "Skip"), self.say("find", "nurse"), self.say("find", given={"words": "45678"}), self.say("list"), self.refused("nonsense")]
+        said += [self.say("found"), self.say("board")]
+        goes_out = re.search(r"claude_desk\.py look (\w+)", said[-1])   # only when a job site is ticked
+        said += [self.say("look", goes_out[1]), self.say("board")] if goes_out else [self.refused("look", "new")]
+        mark = re.findall(r"Mark of the answers: (\w+)", "\n".join(said))[-1]
+        said.append(self.say("follow", mark, given={"employer": "https://boards.greenhouse.io/thornwick"}))
+        said.append(self.say("unfollow", self.mark(said[-1]), given={"employer": "Thornwick Foods"}))
         return said
 
-    def test_two_people_who_only_differ_in_what_is_private_get_the_same_words(self):
-        """From every command, letter for letter. And the desk does use those answers, on the page for the person alone."""
-        found, alone = [], []
-        with mock.patch.object(day, "now", lambda: datetime.datetime(2027, 1, 24, 9, 30).astimezone()), mock.patch.object(claude.secrets, "token_hex", lambda n: "f00d"):
+    def two_people(self, **search) -> tuple[list, list]:
+        """Everything two people get who only differ in what is private, and the list for each of them alone."""
+        found, alone, asked = [], [], []
+        self.MUCH, self.NOTHING = self.MUCH | search, self.NOTHING | search
+        with mock.patch.object(day, "now", lambda: datetime.datetime(2027, 1, 24, 9, 30).astimezone()), mock.patch.object(toread.secrets, "token_hex", lambda n: "f00d"):
             for change, rule in ((self.MUCH, "- [x] Skip jobs that pay \u00a344,000 a year or less.\n- [x] Nothing below 45678\n"), (self.NOTHING, "")):
                 found.append(self.everything(change, rule))
                 alone.append(self.alone)
                 kept = {str(file.relative_to(self.home)): file.read_text(encoding="utf-8") for file in self.home.rglob("*.md") if file.name not in PRIVATE_FILES}
                 found[-1] += [f"{name}\n{words}" for name, words in sorted(kept.items())]
                 found[-1].append((self.home / "tracker.csv").read_text(encoding="utf-8"))
+                asked.append(sorted((site, sorted(words.items())) for site, words, _ in self.four.sites.asked))
+                self.four.sites.asked.clear()
         self.assertGreater(len(found[0]), 25)
+        self.assertEqual(*asked, "and the job sites hear the same from both")
+        self.assertEqual(bool(asked[0]), bool(search))
         for one, other in zip(*found, strict=True):
             self.assertEqual(one, other)
             self.assertNotRegex(one, r"45.?678(?!\. )|44,000 a year or less|pays less|than your lowest")
+        return found, alone
+
+    def test_two_people_who_only_differ_in_what_is_private_get_the_same_words(self):
+        """From every command, letter for letter. And the desk does use those answers, on the page for the person alone."""
+        _, alone = self.two_people()
         self.assertIn("Skip jobs that pay", alone[0])
         self.assertRegex(alone[0], r"Ruled out by a deal breaker of yours: 2\n    Staff Nurse, Pellbrook. Degree: yes")
         self.assertNotEqual(*alone)
+
+    def test_the_same_two_people_with_job_sites_ticked(self):
+        """The jobs of the sites are sorted with the others, and what a site hears is the same for both. A school sends whole postings, NHS Jobs does not."""
+        self.four.sites.jobs["teaching"] = [fake_sites.teaching("Staff Nurse", "Aldermoor School", "Manchester", "M1 9ZZ", 0, 60, pay="\u00a336,000 to \u00a341,000",
+                                                                text="A nursing degree is required. We can't sponsor work permits.")]
+        self.four.sites.jobs["nhs"] = [fake_sites.nhs("Staff Nurse", days=0, closes=60), fake_sites.nhs("Registered Nurse", days=0, closes=60)]
+        found, alone = self.two_people(search={"mind": "both", "sites": ["nhs", "teaching", "arbeitnow"]})
+        said = "\n".join(found[0])
+        for words in ("Aldermoor School", "Found on Teaching Vacancies.", "NHS Jobs gets your titles", "NHS Jobs, which sends only the first lines of a posting"):
+            self.assertIn(words, said)
+        self.assertNotEqual(*alone)
+        self.assertRegex(alone[1], r"(?s)# Your whole list.*Found on (?:NHS Jobs|Teaching Vacancies)", "the list for the person alone has the jobs of the sites too")
 
     def test_a_rule_about_pay_in_the_persons_own_words_never_gets_here(self):
         """Added on Today, where the person can change the words. Every command here starts the desk again, so it holds after that too."""
@@ -165,7 +195,7 @@ class Private(Chatting):
     def test_every_command_was_in_that_test(self):
         """A new command has to be in it too, or nobody knows what it gives away."""
         text = Path(__file__).read_text(encoding="utf-8")
-        inside = text[text.index("def everything"):text.index("def test_two_people")]
+        inside = text[text.index("def everything"):text.index("def two_people")]
         left_out = {"later", "move", "due", "back", "note", "use", "drop", "answer"}   # the same code as one that is in it
         self.assertEqual({name for name in claude.COMMANDS if f'"{name}"' not in inside}, left_out)
 
@@ -514,6 +544,7 @@ class Morning(Chatting):
         self.person(reader={"model": "code", "without_asking": 9})
         self.read_all(work=("yes", "ward"))
         self.four.jobs["lever"]["pellbrook"][0]["descriptionPlain"] += "\nNew: a bicycle."
+        self.person(reader={"model": "none"})   # then the page keeps no texts, and the old posting stays in the file
         server.Folder(self.home).today(read=True)
         report = (self.home / "reports" / f"{day.now():%Y-%m-%d}.md").read_text(encoding="utf-8")
         self.assertRegex(report, "Claude read 1 of the 2 jobs on this list")
@@ -574,8 +605,9 @@ class Morning(Chatting):
         self.assertEqual((self.home / "memory" / "log.md").read_text(encoding="utf-8").count("\n- "), 1, "one line for a day")
         desk = server.Folder(self.home)
         page = desk.today()
-        self.assertRegex(page["nobody"], r"^Nobody reads on this page\.(?s:.*)Claude read 2 postings of these in Claude Code, and your list with its quotes is in .*private_list\.md\.$")
-        self.assertNotRegex(json.dumps(page["lists"]), "The work")
+        self.assertEqual(page["nobody"], "Claude read all 2 jobs on this list, and quotes the posting for what it says about them.", "the page uses what was read in the chat")
+        self.assertEqual([(one["read"]["by"], one["read"]["lines"][0]) for one in page["lists"][0]["jobs"]], [("What the posting says, read by Claude", 'The work: "ward".')] * 2)
+        self.assertIsNone(page["reading"], "and there is nothing left to read")
         desk.today(read=True)
         self.assertIn("Claude read 2 postings", (self.home / "memory" / "log.md").read_text(encoding="utf-8"), "a press on the page later that day does not lose it")
 
@@ -611,6 +643,76 @@ class Morning(Chatting):
             self.assertRegex(self.refused(command), "^Nothing is saved in Set up yet")
         self.person(employers=[])
         self.assertRegex(self.refused("morning"), "no employer is followed")
+
+
+class Sites(Chatting):
+    """Somebody whose field is searched, in Claude Code."""
+
+    JOBS = []
+
+    def person(self, **changes) -> None:
+        super().person(**{"employers": [], "search": {"mind": "no", "sites": ["nhs"]}} | changes)
+
+    def test_a_posting_that_is_only_its_first_lines_is_never_handed_over(self):
+        self.person(reader={"model": "code", "without_asking": 9})
+        said = self.say("morning")
+        self.assertRegex(said, r"(?m)^\d+ open jobs on 1 job site\.|2026|on 1 job site")
+        self.assertIn("5 jobs on this list are from NHS Jobs, which sends only the first lines of a posting. So nobody can read those here, and the person opens them.", said)
+        self.assertIn("TO READ: nothing.", said)
+        self.assertRegex(self.say("read"), "^Nothing is left to read")
+        self.assertNotIn("nhs ", (self.home / "claude_reading.json").read_text(encoding="utf-8"))
+        whole = {}
+        server.Folder(self.home).looking.ask(profile.load(self.home / "profile.json"), whole, set())
+        self.assertEqual(whole, {}, "they are not even among the texts that somebody could read")
+        said = self.say("list")
+        self.assertEqual(said.count("Nobody can read this one here. NHS Jobs sends only its first lines."), 5)
+        self.assertNotIn("were not read today", said)
+        self.assertNotIn("Registered Nurse", said, "a close name is not on this list either")
+
+    def test_a_whole_posting_from_a_site_is_read_like_any_other(self):
+        self.four.sites.jobs["teaching"] = [fake_sites.teaching("Primary Teacher", text="You teach a class of thirty in Leeds. Nights away are part of it.")]
+        self.person(work={"titles": ["Primary Teacher"], "skip_titles": []}, place={"city": "Leeds"}, pay={"show_unposted": True}, search={"mind": "no", "sites": ["teaching"]},
+                    deal_breakers={"travel": "rule out"})
+        said = self.read_all(travel=("yes", "Nights away are part of it"))
+        self.assertRegex(said, r"(?s)Ruled out by a deal breaker of yours: 1\n +Primary Teacher, Aldermoor Primary School")
+        self.assertEqual(self.say("morning").count("TO READ: nothing"), 1, "and not again")
+
+    def test_a_posting_that_was_found_on_the_page_gets_its_text_without_reading_the_whole_list(self):
+        """The page keeps no texts for somebody who picked nobody. So the chat reads the list from the top until it has every one it needs."""
+        self.four.sites.page["teaching"] = 2
+        self.four.sites.jobs["teaching"] = [fake_sites.teaching("Primary Teacher" if n == 3 else f"Caretaker {n}", days=n) for n in range(12)]
+        self.person(work={"titles": ["Primary Teacher"], "skip_titles": []}, place={"city": "Leeds"}, pay={"show_unposted": True}, search={"mind": "no", "sites": ["teaching"]},
+                    reader={"model": "none"})
+        server.Folder(self.home).board(look=True)
+        self.assertEqual(len(self.four.sites.questions("teaching")), 6)
+        self.assertFalse((self.home / "claude_reading.json").exists())
+        self.four.sites.asked.clear()
+        self.assertRegex(self.say("morning"), "TO READ: 1 posting,")
+        self.assertEqual([words["page"] for words in self.four.sites.questions("teaching")], ["1", "2"])
+        self.four.sites.asked.clear()
+        self.say("morning")
+        self.assertEqual(len(self.four.sites.questions("teaching")), 1, "it has that text now")
+
+    def test_a_chat_cant_send_anything_to_a_site_by_an_answer(self):
+        """It shows what the person said about employers in mind, and where they can change it. Whoever saves something else keeps the ticks."""
+        self.person(search=None)
+        self.assertIn('search.mind: "Do you have employers in mind?" Now "Yes, I\'ll name them".', self.say("setup"))
+        self.person(search={"mind": "both", "sites": ["nhs"]})
+        said = self.say("setup")
+        self.assertIn("NHS Jobs gets your titles", said)
+        self.assertIn(f'search.mind: "Do you have employers in mind?" Now "Both".\n    {claude.ONLY_ON_THE_PAGE}', said)
+        mark = self.mark(said)
+        for given in ({"search.mind": "no"}, {"search.sites": ["teaching"]}, {"search": {"mind": "no"}}, {"search.mind": "no", "place.city": "Leeds"}):
+            self.assertEqual(self.refused("save", mark, given=given), f"Nothing is saved. {claude.ONLY_ON_THE_PAGE}")
+        self.say("save", mark, given={"place.city": "Leeds"})
+        me = profile.load(self.home / "profile.json")
+        self.assertEqual((me["place"]["city"], me["search"]), ("Leeds", {"mind": "both", "sites": ["nhs"]}))
+
+    def test_with_nobody_to_ask_it_says_so(self):
+        self.person(search={"mind": "no", "sites": []})
+        self.assertRegex(self.refused("morning"), "no employer is followed and no job site is ticked")
+        self.person(search=None)
+        self.assertRegex(self.refused("morning"), r"no employer is followed\. Add one in Set up first\.$")
 
 
 class Track(Chatting):
@@ -752,7 +854,7 @@ class Guard(unittest.TestCase):
 
     def setUp(self):
         self.home = Path(tempfile.mkdtemp(dir=test_page.THROWAWAY.name)).resolve()
-        for name in (*PRIVATE_FILES, "profile-ab12.part", "claude_reading.json", "old/profile.json", "tracker.csv", "memory/rules.md", "memory/employers/X.md", "reports/2026-12-23.md"):
+        for name in (*PRIVATE_FILES, "profile-ab12.part", "claude_reading.json", "last_look.json", "look_for_me.json", "found_employers.json", "old/profile.json", "tracker.csv", "memory/rules.md", "memory/employers/X.md", "reports/2026-12-23.md"):
             (self.home / name).parent.mkdir(parents=True, exist_ok=True)
             (self.home / name).write_text("45678", encoding="utf-8")
         self.enterContext(mock.patch.dict(os.environ, JOBDESK_FOLDER=str(self.home)))
@@ -781,7 +883,7 @@ class Guard(unittest.TestCase):
         return found
 
     def test_the_private_files_cant_be_read_by_any_name(self):
-        paths = [path for name in (*PRIVATE_FILES, "profile-ab12.part", "claude_reading.json") for path in self.spellings(self.home / name)]
+        paths = [path for name in (*PRIVATE_FILES, "profile-ab12.part", "claude_reading.json", "last_look.json", "look_for_me.json", "found_employers.json") for path in self.spellings(self.home / name)]
         for path in [*paths, str(self.home / "old" / "profile.json"), str(self.home / "old")]:
             for tool, given in (("Read", {"file_path": path}), ("Grep", {"path": path, "pattern": "."})):
                 with self.subTest(path, tool=tool):
@@ -857,26 +959,21 @@ class Guard(unittest.TestCase):
             self.assertNotIn(run(odd).returncode, (0, 2), odd)
 
 
-def there() -> bool:
-    return all(file.exists() for file in FILES.values())
-
-
 class Folder(unittest.TestCase):
-    """CLAUDE.md, the four skills and the settings, the way Claude Code reads them."""
+    """CLAUDE.md, the five skills and the settings, the way Claude Code reads them."""
 
     TEXT: dict = {}
 
     @classmethod
     def setUpClass(cls):
-        if not cls.TEXT and not there():
-            raise unittest.SkipTest("CLAUDE.md, the skills or the settings are not in this folder yet, so nothing of this is checked")
-        cls.TEXT = cls.TEXT or {name: file.read_text(encoding="utf-8") for name, file in FILES.items()}
+        made = make.files()
+        cls.TEXT = cls.TEXT or {name: made[name] for name in FILES}
         cls.skills = {name.split("/")[2]: text for name, text in cls.TEXT.items() if name.endswith("SKILL.md")}
         cls.settings = json.loads(cls.TEXT[".claude/settings.json"])
         cls.words = {name: text for name, text in cls.TEXT.items() if name.endswith(".md")}
 
     def test_every_skill_has_what_a_skill_needs(self):
-        self.assertEqual(set(self.skills), {"set-me-up", "morning-list", "track", "remember"})
+        self.assertEqual(set(self.skills), {"set-me-up", "morning-list", "job-board", "track", "remember"})
         for name, text in self.skills.items():
             with self.subTest(name):
                 head = re.match(r"---\nname: ([a-z-]+)\ndescription: (.+)\n---\n\n# ", text)
@@ -897,17 +994,22 @@ class Folder(unittest.TestCase):
         said = {*form.DECISIONS, "pause", "use", "drop"}   # the desk names the first three itself, and the other two stand beside pause
         self.assertEqual(set(claude.COMMANDS) - said, used - said, "a command no skill knows is of no use")
 
-    def test_no_skill_holds_what_the_desk_owns(self):
-        """The lists, the choices, the states, the rules and the questions come from the desk, so they can't be different ones here."""
+    @staticmethod
+    def owned(text: str) -> list[str]:
+        """The words in a text that belong to the desk: its lists, choices, states, rules and questions."""
         offered = form.choices()
         owned = [w for options in offered["lists"].values() for pair in options for w in pair] + [w for g in offered["grids"].values() for r in g["rows"] + g["columns"] for w in r if isinstance(w, str)]
         owned += [*offered["hints"].values(), *form.DECISIONS.values(), *form.WRONG.values(), *form.ASKS.values(), *tracker.STATES, tracker.NO, *(what for what, _ in tracker.DUE.values()),
                   *(question for question, *_ in shape.BREAKERS.values()), "Skip jobs", "Don't show jobs", *boards.TITLES.values(), *boards.PAGES, *(label for some in form.ASKED.values() for label in some.values())]
         owned += [title for some in offered["titles"].values() for titles in some.values() for title in titles]
-        common = {"no", "No", "none", "year", "month", "week", "day", "hour", "code", "local", "claude", "goal", "for_now", "fine", "degree", "licence", "permit", "travel", "drive", "shifts",
+        common = {"no", "No", "none", "year", "month", "week", "day", "hour", "code", "local", "claude", "other", "goal", "for_now", "fine", "degree", "licence", "permit", "travel", "drive", "shifts",
                   "Field", "Country", "Currency", "Found", "Deal breakers", "Employers you follow", "Kind of job"}
+        return [w for w in dict.fromkeys(owned) if w not in common and re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text)]
+
+    def test_no_skill_holds_what_the_desk_owns(self):
+        """All of that comes from the desk, so it can't be another one here."""
         for name, text in self.words.items():
-            self.assertEqual([w for w in dict.fromkeys(owned) if w not in common and re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text)], [], name)
+            self.assertEqual(self.owned(text), [], name)
 
     def test_the_cost_is_asked_before_anything_is_read(self):
         text = self.skills["morning-list"]

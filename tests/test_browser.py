@@ -60,6 +60,11 @@ class InBrowser(test_page.Served):
     def file_now(self) -> dict:
         return profile.load(self.file)
 
+    @staticmethod
+    def with_mind(raw: dict, mind: str = "yes") -> dict:
+        """These answers after a save on the page, which asks if somebody has employers in mind."""
+        return raw | {"search": {"mind": mind}}
+
     def save_and_wait(self, tab: chrome.Tab) -> None:
         tab.click(BUTTON)
         tab.until(SAVED)
@@ -140,7 +145,7 @@ class Answering(InBrowser):
         tab.choose("#model", "local")
         tab.until("document.querySelector('#state').textContent.startsWith('You have changes')")
         self.save_and_wait(tab)
-        want = answers("grace", reader={"most_per_day": 1})   # the limit from the start, which a free model does not use
+        want = self.with_mind(answers("grace", reader={"most_per_day": 1}))   # the limit from the start, which a free model does not use
         self.assertEqual(self.file_now(), want)
         self.assertEqual(self.panel(tab), EXPECTED["people"]["grace"]["panel"])
         self.assertEqual((tab.value("#distance"), tab.value("#lowest")), ("10 miles", "34000"), "it shows what is in the file")
@@ -166,7 +171,7 @@ class Answering(InBrowser):
                     self.assertEqual(self.panel(tab), EXPECTED["people"][who]["panel"])
                 self.file.unlink()   # so what is there afterwards can only come from the form
                 self.save_and_wait(tab)
-                self.assertEqual(self.file_now(), raw)
+                self.assertEqual(self.file_now(), self.with_mind(raw))
         shown = [tab.value(one) for one in ("#industry", "#distance", "#per", "#jobs")]
         self.assertEqual(shown, ["Beekeeping", "15 km", "week", "7"])
         self.assertEqual(tab.js("document.querySelector('#model').selectedOptions[0].text"), "Claude Code, my plan")
@@ -204,7 +209,9 @@ class Answering(InBrowser):
             self.assertGreaterEqual(tab.box("#side")["top"], tab.box(".top")["bottom"])
             rows = tab.js("""[...document.querySelectorAll('.row')].map(row => [...row.querySelectorAll('input, select')]
                 .filter(e => e.offsetParent).map(e => e.getBoundingClientRect().top))""")
-            self.assertEqual(len(rows[-1]), 3, who)
+            self.assertEqual(len(rows[-1]), 4 if who == "private" else 3, who)   # somebody who pays by use has a limit too, and the fourth field has a line of its own
+            if who == "private":
+                self.assertGreater(rows[-1].pop(), max(rows[-1]))
             for tops in rows:
                 self.assertLess(max(tops) - min(tops), 1.5)
 
@@ -239,22 +246,25 @@ class Answering(InBrowser):
         seen = "document.querySelector('#most').offsetParent !== null"
         self.assertFalse(tab.js(seen))
         tab.choose("#model", "claude")
-        self.says(tab, "Who reads the postings", "You do, for now. Claude with an API key can't read real jobs for you yet, so nothing is spent.")
+        self.says(tab, "Who reads the postings", "You do. With a limit of $0 a day, Claude with an API key reads nothing.")   # she had a model on her own computer, and that has no limit
         self.assertTrue(tab.js(seen))
         tab.write("#most", "0.5")
         self.save_and_wait(tab)
         self.assertEqual(self.file_now()["reader"]["most_per_day"], 0.5)
+        self.says(tab, "Who reads the postings", "Claude with an API key, up to $0.50 a day. It reads the ones on Today after you say yes to a number.")
 
-    def test_the_number_without_asking_is_asked_only_for_claude_code(self):
-        """What is typed there is what Claude Code may read before it needs a yes, and the panel says so."""
-        tab = self.visit(answers("grace"))
+    def test_the_number_without_asking_is_asked_for_every_ai(self):
+        """What is typed there is what it may read after a press before it needs a yes, and the panel says so. The words for the work go to it too, and their hint says that."""
+        tab = self.visit(answers("grace", reader={"model": "none"}))
+        self.assertIn("On this page you check it yourself.", tab.text("[data-hint='work.most_of_the_day']"))
         seen = "document.querySelector('#unasked').offsetParent !== null"
         self.assertFalse(tab.js(seen))
         tab.choose("#model", "code")
-        self.says(tab, "Who reads the postings", "It asks first, every time.")
+        self.says(tab, "Who reads the postings", "It reads the ones on Today after you say yes to a number. It has to quote")
+        self.assertIn("Your AI gets these words with every posting it reads", tab.text("[data-hint='work.most_of_the_day']"))
         self.assertEqual((tab.js(seen), tab.js("document.querySelector('#most').offsetParent !== null")), (True, False))
         tab.write("#unasked", "4")
-        self.says(tab, "Who reads the postings", "It asks first when there are more than 4 to read.")
+        self.says(tab, "Who reads the postings", "Up to 4 a day need no question.")
         self.save_and_wait(tab)
         self.assertEqual((self.file_now()["reader"]["model"], self.file_now()["reader"]["without_asking"]), ("code", 4))
         tab.write("#unasked", "lots")
@@ -289,6 +299,19 @@ class Answering(InBrowser):
 
 class Typing(InBrowser):
     """What was typed is never lost, whatever happens next."""
+
+    def test_a_new_country_does_not_take_what_was_typed_meanwhile(self):
+        """It brings its own money, and miles or km. On a slow computer that can arrive when somebody has typed another distance already, and then that one is theirs."""
+        tab = self.visit(answers("sam"))
+        tab.js("""const real = fetch; window.fetch = async (what, ...more) => {
+            const got = await real(what, ...more);
+            return what !== 'look' || !JSON.parse(more[0].body).moved || window.answer ? got : new Promise(done => { window.answer = () => done(got); });
+        }""")
+        tab.choose("#country", "Egypt")
+        tab.until("Boolean(window.answer)")
+        tab.js("(e => { e.value = '7'; e.dispatchEvent(new Event('input', {bubbles: true})); answer(); })(document.querySelector('#distance'))")
+        tab.until("document.querySelector('#currency').value === 'EGP'")
+        self.assertEqual(tab.value("#distance"), "7")
 
     def test_a_click_right_after_typing_a_title_is_not_lost(self):
         """Leaving the field adds the title, and that must not move what is under the mouse. The hand takes its time. In a
@@ -452,6 +475,7 @@ class Typing(InBrowser):
                 tab.key("Backspace", 5)
             elif order[-1] == "country":
                 tab.type("Fra")
+                self.says(tab, "Where", "France")   # the box for the home country goes away with that, and it must not have the focus then
             elif order[-1] == "city":
                 tab.type("Lyon")
             elif order[-1] == "place.ways=remote":
@@ -535,7 +559,7 @@ class Files(InBrowser):
                 if press == "#over":
                     tab.until(SAVED)
                     titles = [*PEOPLE["sam"]["work"]["titles"], "Sign Painter"]
-                    self.assertEqual(self.file_now(), answers("sam", place={"city": "Chicago"}, work={"titles": titles}))
+                    self.assertEqual(self.file_now(), self.with_mind(answers("sam", place={"city": "Chicago"}, work={"titles": titles})))
                 else:
                     tab.until("document.querySelector('#city').value === 'Cairo'")
                     self.assertEqual(self.panel(tab), EXPECTED["people"]["omar"]["panel"])
@@ -635,7 +659,7 @@ class Following(InBrowser):
         tab.click("#follow")
         tab.until(ROWS + " === 2")
         self.save_and_wait(tab)
-        self.assertEqual(self.file_now(), answers("sam", employers=fake_boards.ALL[:2]))
+        self.assertEqual(self.file_now(), self.with_mind(answers("sam", employers=fake_boards.ALL[:2])))
         again, asked = self.visit(), len(self.four.asked)
         self.assertEqual(self.rows(again), [*want, ["Pellbrook", "5 open jobs", "jobs.lever.co/pellbrook"]])
         self.assertEqual(again.text("#state"), "These are your saved answers.")
@@ -669,7 +693,7 @@ class Following(InBrowser):
     def test_an_address_that_was_typed_and_not_added_counts_too(self):
         """Also when the service takes its time, and the hand on the mouse as well. In the last one the window shows the whole
         form, so the new row would push the button away from under the mouse."""
-        for wait, hold, height in ((0, 0, 900), (0.5, 0.1, 900), (0, 0.4, 4200)):
+        for wait, hold, height in ((0, 0, 900), (0.5, 0.1, 900), (0, 0.4, 5200)):
             with self.subTest(wait=wait, hold=hold):
                 self.four.wait = wait
                 tab = self.visit(answers("sam"), height=height)
@@ -835,7 +859,7 @@ class StarterPacks(InBrowser):
     def test_a_click_while_the_pack_arrives_is_not_lost(self):
         """Four new rows push the page down. That has to wait until the mouse is up."""
         self.four.wait = 0.15
-        tab = self.visit(answers("sam"), height=4200)   # the whole form is in view, so the rows move what is below them
+        tab = self.visit(answers("sam"), height=5200)   # the whole form is in view, so the rows move what is below them
         tab.click(PACK)
         tab.click(BUTTON, 0.6)
         tab.until(SAVED)
@@ -911,7 +935,7 @@ class OnToday(InBrowser):
             for said in (job["employer"], job["posted"], " ".join(job["lines"]), *job["check"]):
                 self.assertIn(said, words)
         self.assertIn("Nobody has read these jobs.", words)
-        self.assertIn("You picked Claude with an API key in Set up, and that can't read real jobs yet.", words)
+        self.assertIn("You picked Claude with an API key in Set up, and it reads after you say yes to a number.", words)
         self.assertEqual((tab.focus(), len(self.four.asked)), ("read", 4), "the focus stays, and each was asked once")
         self.quiet(tab)
         again = self.open_today(None, press=False)   # closed and opened again
@@ -1075,7 +1099,7 @@ class OnToday(InBrowser):
 
     def test_a_late_look_does_not_hide_that_it_is_reading(self):
         tab = self.open_today(answers("sam", employers=fake_boards.ALL))
-        self.four.wait = 0.5
+        self.four.wait = 2   # long enough for the two presses, also on a slow or a busy computer
         tab.js("""const real = fetch; window.fetch = (what, ...more) => what !== 'today' ? real(what, ...more)
             : new Promise(done => { window.answer = () => real(what, ...more).then(done); })""")
         tab.click(".top a[href='#setup']")
@@ -1084,6 +1108,9 @@ class OnToday(InBrowser):
         tab.click("#read")
         tab.js("answer()")
         time.sleep(0.2)
+        self.assertEqual(tab.text("#read-state"), "Reading the job pages, one a second at each job service.")
+        tab.click("#list [data-choice=later]")   # and neither does the list that comes back after a press
+        tab.until("document.querySelectorAll('#list .went').length === 1")
         self.assertEqual(tab.text("#read-state"), "Reading the job pages, one a second at each job service.")
         tab.until(READ)
 
@@ -1453,6 +1480,7 @@ const tries = [
   () => post('tracker'), () => post('decide'), () => post('change', {mode: 'no-cors'}),
   () => post('memory'), () => post('find'), () => post('agree', {mode: 'no-cors'}), () => post('note', {mode: 'no-cors'}),
   () => post('switch', {mode: 'no-cors'}), () => post('restore', {mode: 'no-cors'}),
+  () => post('board'), () => post('search', {mode: 'no-cors'}), () => post('tick', {mode: 'no-cors'}), () => post('name', {mode: 'no-cors'}),
   () => post('today'), () => post('read'), () => post('far'), () => post('employer', {mode: 'no-cors'}), () => post('pack', {mode: 'no-cors'}), () => post('read', {mode: 'no-cors'}),
   () => post('save', {mode: 'no-cors', headers: {'Content-Type': 'text/plain'}, credentials: 'include'}),
   () => post('open', {headers: {'X-Desk-Key': 'guess'}}),
@@ -1573,7 +1601,7 @@ class Wrong(InBrowser):
         tab.click(".wrong [data-wrong=title]")
         tab.until(self.OFFERED)
         tab.write("#rule", "Skip agencies that hide their name")
-        tab.until("document.querySelector('#says').textContent.startsWith('In your own words, so only a reader can follow it. Nobody reads on this page')")
+        tab.until("document.querySelector('#says').textContent.startsWith('In your own words, so your AI goes by it for each posting it reads.')")
         tab.write("#rule", 'Skip jobs with the words "Senior" in the title.')
         tab.until("document.querySelector('#says').textContent.startsWith('The desk follows this by itself.')")
         tab.write("#rule", "")
@@ -1730,7 +1758,7 @@ class OnMemory(InBrowser):
         self.assertEqual(self.shown(tab, "#page .rule label")[0], "An unfinished form is not an application.")
         self.assertTrue(tab.js("document.querySelector('#page .rule input').disabled && !document.querySelector('#page .rule').querySelector('button')"), "that one is always in use")
         self.assertEqual(tab.js("[...document.querySelectorAll('#page .rule')].map(e => [e.querySelector('input').checked, e.querySelector('.hint').textContent.split('.')[0]])"), [
-            [True, "Comes with the desk"], [True, "In use"], [False, "Paused, so it does not count now"], [True, "In your own words, so only a reader can follow it"]])
+            [True, "Comes with the desk"], [True, "In use"], [False, "Paused, so it does not count now"], [True, "In your own words, so your AI goes by it for each posting it reads"]])
         self.turn(tab, "employers")
         self.assertEqual(self.shown(tab, "#page .emp h3"), ["Copperfern Exhibits", "Harbor Policy Institute", "Harrowmere Studio", "Lantern Lake Museum", "Thornwick Foods"])
         self.assertIn("your note: The head of exhibits will be on the call", tab.text("#page"))
@@ -1944,7 +1972,7 @@ class AnotherSite(InBrowser):
                 tab.go(f"http://{name}:{site.server_port}/")
                 tab.until("document.title === 'done'", 40)
                 got = tab.js("window.got")
-                self.assertEqual(len(got), 29)
+                self.assertEqual(len(got), 33)
                 for one in got:
                     self.assertNotIn("Zebulon", one)
                     self.assertNotIn(self.desk.key, one)

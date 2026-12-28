@@ -173,7 +173,7 @@ class Press(test_page.Served):
                     act()
                     starts = sorted(start for service, start, _ in seen if service == "lever")
                     self.assertEqual(len(starts), 2)
-                    self.assertGreaterEqual(starts[1] - starts[0], 0.3)
+                    self.assertGreaterEqual(starts[1] - starts[0], 0.29)   # the clock of this test starts a hair later than the one of the desk
 
     def test_a_pack_that_is_not_there_is_said(self):
         for which in ("", "United States", "United States: Lighthouse keeping", "Atlantis: Teaching"):

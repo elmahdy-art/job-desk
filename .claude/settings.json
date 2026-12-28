@@ -24,7 +24,11 @@
       "Bash(python claude_desk.py add-rule *)",
       "Bash(python3 claude_desk.py add-rule *)",
       "PowerShell(python claude_desk.py add-rule *)",
-      "PowerShell(python3 claude_desk.py add-rule *)"
+      "PowerShell(python3 claude_desk.py add-rule *)",
+      "Bash(python claude_desk.py look *)",
+      "Bash(python3 claude_desk.py look *)",
+      "PowerShell(python claude_desk.py look *)",
+      "PowerShell(python3 claude_desk.py look *)"
     ],
     "deny": [
       "Read(/my_desk/profile.json)",
