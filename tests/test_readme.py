@@ -127,6 +127,8 @@ class Readme(unittest.TestCase):
         self.on(README, "Mohamed Elmahdy", "Claude Code", "Codex", "MIT License", "https://elmahdy.art", "three other jobs")
         self.assertIn("MIT License", (ROOT / "LICENSE").read_text(encoding="utf-8"))
         self.assertTrue((ROOT / "examples" / "grace.html").is_file())
+        self.assertLess(text.index("](docs/decision.md)"), text.index("](examples/grace.html)"))
+        self.on(README, "download the project ZIP", "The replay works offline without Python.")
         demo = text.index("python tests/demo_page.py grace")
         self.assertLess(demo, text.index("python open_desk.py"))
         self.assertLess(demo, 1000, "before a visitor has to scroll")

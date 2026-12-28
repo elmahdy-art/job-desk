@@ -6,7 +6,9 @@ Grace turns down a nursing job because it’s too far away. Job Desk proposes a 
 
 ![Grace selects Too far. She can edit the distance, see the effect on three other matches and save the rule or skip just this job.](docs/saying-no.png)
 
-**[Replay Grace’s decision](examples/grace.html)** · [See the four steps](docs/decision.md) · [My design work](https://elmahdy.art/)
+**[See Grace’s decision in four steps](docs/decision.md)** · [My design work](https://elmahdy.art/)
+
+For the interactive replay, download the project ZIP, extract it and open [examples/grace.html](examples/grace.html) in your browser. The replay works offline without Python.
 
 Every person, employer and job in these pictures is invented. Run Grace’s demo from the project folder.
 
@@ -21,8 +23,6 @@ Download the ZIP from GitHub and unpack it. Open a terminal in that folder and r
 Go to **Today**, press **Get the open jobs**, then find Practice Nurse at Medlockside Practice. Choose **Not for me**, then **Too far**. Try the rule and pause it in **Memory**. The three other jobs come back. Grace's original decision stays.
 
 Try `sam` for a designer in Washington, DC or `omar` for an accountant in Cairo. The demo uses temporary data, fictional listings and simulated AI. It costs nothing. Starter packs and addresses you paste can contact real job pages.
-
-For the short replay without Python, open `examples/grace.html` from the unpacked folder.
 
 ## Start it for yourself
 
@@ -90,7 +90,7 @@ In a trusted Job Desk folder ask for "set me up", "morning list", "job board", "
 
 ## What was tested and what was not
 
-1,215 tests pass. In the previous build, 1,093 rules were broken on purpose and all were caught. The check against [2,772 real postings](docs/real-postings.md) used no AI reader.
+1,215 tests pass. To check whether the tests catch mistakes, 1,093 rules were broken on purpose, one at a time. The tests caught all 1,093. The check against [2,772 real postings](docs/real-postings.md) used no AI reader.
 
 Nobody has tried it on a Mac or Linux, in Firefox or Safari, or with a real screen reader. The sites that want a key, an AI you pay by use and a model on your own computer were only played by a script. Real AIs have read ten real postings, and no person has checked what they said.
 

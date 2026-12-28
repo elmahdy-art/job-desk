@@ -7,7 +7,7 @@ This page says what was measured, what nobody has tried yet, where the desk stop
 | What | Number | Where it comes from |
 |---|---|---|
 | Tests | 1,215 | [tests](../tests), the files that start with `test_` |
-| Rules broken on purpose, one at a time, to see if a test notices | 1,093, all noticed in the earlier build | [tests/break_it.py](../tests/break_it.py) |
+| Rules broken on purpose, one at a time, to see if a test notices | 1,093, all noticed | [tests/break_it.py](../tests/break_it.py) |
 | Towns it knows the place of | 34,260 | [desk/towns.txt](../desk/towns.txt) |
 | Real postings it was held against | 2,772 | [real-postings.md](real-postings.md) |
 
