@@ -105,7 +105,7 @@ Nobody has tried it on a Mac or Linux, in Firefox or Safari, or with a real scre
 
 ## My role
 
-I’m [Mohamed Elmahdy](https://elmahdy.art/), a graphic designer in Washington, DC. I wanted a job seeker to see which openings a rule would hide before accepting it. The shortlist, tracker and memory let you trace a decision back to the job that started it. Claude Code wrote most of the original implementation. Codex helped test and refine the interface.
+I’m [Mohamed Elmahdy](https://elmahdy.art/), a graphic designer in Washington, DC. I wanted a job seeker to see which openings a rule would hide before accepting it. The shortlist, tracker and memory let you trace a decision back to the job that started it. I set the rules and directed the work, with AI as my tool for the code.
 
 [See my portfolio](https://elmahdy.art/) · [Contact me](https://elmahdy.art/contact)
 
